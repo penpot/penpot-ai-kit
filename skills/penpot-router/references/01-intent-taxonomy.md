@@ -29,6 +29,7 @@
 | 5 | Accessibility audit (WCAG 2.1/2.2) | `penpot-audit-accessibility` | "check accessibility", "WCAG AA audit", "contrast check", "are touch targets ≥ 44px", "heading hierarchy review", "a11y report" | "review this design" (could be a11y, tokens, or code-drift — see tie-breakers) |
 | 6 | Token governance audit | `penpot-audit-tokens` | "find hardcoded colors", "audit token usage", "what's off the 4px grid", "find orphan/unused tokens", "are we using semantic tokens" | "clean up this design" (tokens vs. layer naming — confirm) |
 | 7 | Design-vs-code drift review | `penpot-design-to-code-review` | "does this design match the code", "design-to-code review", "find drift between Penpot and the component", "is the implementation faithful" | "review against the repo" (drift vs. `code-to-penpot-sync` workflow — one board vs. ongoing sync) |
+| 7a | Component inventory across the whole library: designed vs built | `penpot-sync` | "which components are designed but not built", "what's in code but not in Penpot", "component inventory", "Penpot vs Storybook coverage", "sync status of our design system" | "are design and code in sync" (whole library → `penpot-sync`; one component in depth → `penpot-design-to-code-review`) |
 | 7b | Portable DESIGN.md spec file | `penpot-design-md` | "generate a DESIGN.md", "design guidelines as markdown", "style guide file for our coding agent" | "document our design system" (in-file annotations → document-handoff; a portable markdown file → design-md) |
 | 7c | Check / steer a design away from the generic-AI look | `penpot-anti-slop` | "does this look AI-generated", "anti-slop check", "avoid the AI look", "¿parece hecho por IA?", "evita la estética IA" | "make it look better" / "make it less generic" (anti-slop diagnose vs. a design-quality revision inside `penpot-build-screen` — confirm: a judgement of an existing design → anti-slop; rebuilding it → build-screen) |
 | 8 | Import/migrate from Figma | `penpot-migrate` | "migrate this Figma file", "import from Figma", "bring our Figma library into Penpot", *(a figma.com URL is present)* | "move our designs over" (confirm source is Figma) |
@@ -59,8 +60,9 @@
   → `penpot-build-screen`.
 - **"clean up this file"** → unnamed/auto-named layers dominate → `penpot-rename-layers`; raw values
   dominate → `penpot-audit-tokens`. Use Phase 0 `shapeStructure` to see which.
-- **"match the code"** → one-time check → `penpot-design-to-code-review`; ongoing reconciliation →
-  `code-to-penpot-sync` (workflow).
+- **"match the code"** → one-time check of one component or screen → `penpot-design-to-code-review`;
+  ongoing reconciliation → `code-to-penpot-sync` (workflow); *which* components exist on each side,
+  across the library → `penpot-sync`.
 - **"prepare this for handoff"** → wants explanatory annotations (intent, flows, business rules, notes)
   → `penpot-document-handoff`; wants only clean semantic layer names → `penpot-rename-layers`. If both,
   rename first (cleaner pin targets), then document.

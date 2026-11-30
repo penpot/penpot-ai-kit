@@ -86,6 +86,7 @@ a bootstrap over a mature system, component restructuring).
 | Hardcoded values, off-grid spacing, token governance | `penpot-audit-tokens` |
 | Does the design match the code (drift) | `penpot-design-to-code-review` |
 | A portable DESIGN.md spec file | `penpot-design-md` |
+| Which components are in Penpot, in code, or both (inventory) | `penpot-sync` |
 | Import or migrate from Figma | `penpot-migrate` |
 | Does it look AI-generated / make it less generic | `penpot-anti-slop` |
 | Rename layers semantically | `penpot-rename-layers` |

@@ -18,6 +18,7 @@
  *   node scripts/dev/run-eval.mjs evals/golden/foundations-basic.eval.json --print  # just print the prompt
  *   node scripts/dev/run-eval.mjs evals/golden/<id>.eval.json --server <mcp-server-name>   # pin the instance + pre-approve its tools
  *   … --allow-write   # skills that deliver a local file (penpot-design-md): pre-approve Write, pin the path to evals/results/<id>/
+ *   … --allow-node    # skills that run the kit's Node tools (penpot-sync): pre-approve `node …` commands
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -43,6 +44,8 @@ const spec = JSON.parse(readFileSync(evalPath, "utf8"));
 // --allow-write: for skills whose deliverable is a local file (penpot-design-md). Pre-approves the Write
 // tool and pins the output directory, so the run cannot scatter files around the repo.
 const allowWrite = process.argv.includes("--allow-write");
+// --allow-node: skills that run the kit's own Node tools (penpot-sync). Pre-approves `node …` commands only.
+const allowNode = process.argv.includes("--allow-node");
 const outDirRel = `evals/results/${spec.id}`;
 const writeLine = allowWrite
   ? `## 0b. Output files\nThis skill writes a local file. The operator has approved the output path: write it under \`${outDirRel}/\` (relative to the current directory) and nowhere else.\n\n`
@@ -129,7 +132,7 @@ catch {
 }
 process.stderr.write(`Running eval '${spec.id}' headlessly (this uses your Claude Code session + the Penpot MCP; keep the plugin window open)...\n`);
 const cliArgs = ["-p", prompt, "--output-format", "text"];
-if (server) cliArgs.push("--allowedTools", `mcp__${server}`, "Skill", "Read", "Glob", "Grep", ...(allowWrite ? ["Write"] : []));
+if (server) cliArgs.push("--allowedTools", `mcp__${server}`, "Skill", "Read", "Glob", "Grep", ...(allowWrite ? ["Write"] : []), ...(allowNode ? ["Bash(node:*)"] : []));
 if (allowWrite) mkdirSync(join(ROOT, outDirRel), { recursive: true });
 const r = spawnSync("claude", cliArgs, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
 if (r.status !== 0) {

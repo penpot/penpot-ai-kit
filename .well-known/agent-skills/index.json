@@ -85,6 +85,12 @@
       "version": "0.3.0",
       "path": "skills/penpot-design-md/SKILL.md",
       "description": "Extract a portable DESIGN.md design-system spec from a Penpot file."
+    },
+    {
+      "name": "penpot-sync",
+      "version": "0.1.0",
+      "path": "skills/penpot-sync/SKILL.md",
+      "description": "Inventory which components exist in Penpot, in code, or both, as a browsable report styled with the design system's tokens."
     }
   ]
 }

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="__SYNC_LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="penpot-sync">
+<title>__SYNC_TITLE__</title>
+<style>
+html, body { margin: 0; }
+body { background: var(--sync-page, #f7f7f8); }
+/*__SYNC_CSS__*/
+/* theme: the design system's own tokens, mapped onto the report's roles */
+/*__SYNC_THEME__*/
+</style>
+</head>
+<body>
+<div id="penpot-sync-root"></div>
+<noscript><p style="font-family: system-ui, sans-serif; padding: 24px">This inventory needs JavaScript to render. The data is embedded in this file.</p></noscript>
+<script type="module">
+/*__SYNC_JS__*/
+const DATA = /*__SYNC_DATA__*/null;
+const root = document.getElementById("penpot-sync-root");
+renderPenpotSync(root, DATA, { showFiles: !(DATA.storybook && DATA.storybook.url) });
+// the page behind the report takes the report's own canvas colour, in every theme mode
+const paint = () => { const s = root.querySelector(".sync"); if (s) document.body.style.background = getComputedStyle(s).backgroundColor; };
+paint(); new MutationObserver(paint).observe(root, { attributes: true, subtree: true, attributeFilter: ["data-sync-mode"] });
+</script>
+</body>
+</html>

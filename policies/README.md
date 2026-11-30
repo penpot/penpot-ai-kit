@@ -29,4 +29,5 @@ How operating modes map to skills, and what may change without asking. Backgroun
 | penpot-rename-layers | autofix (safe-set only) |
 | penpot-document-handoff | review |
 | penpot-design-md | suggest |
+| penpot-sync | suggest |
 | penpot-build-deck | review |

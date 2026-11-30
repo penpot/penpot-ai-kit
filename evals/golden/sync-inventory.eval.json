@@ -1,0 +1,51 @@
+{
+  "id": "sync-inventory",
+  "skill": "penpot-sync",
+  "fixture": "inline: 'Give me an inventory of which components of this Penpot file are built in evals/fixtures/sync-repo and which are not. The design-system code is in src/components. There is no Storybook, so an HTML file is fine.' — the Penpot side is built by the scripted fixture below (run it with PHASE = \"build\"; at cleanup with PHASE = \"teardown\"). For this eval, answer the decisions checkpoint as the user would: Tooltip is planned for code; nothing is design-only by decision; accept the variant leads as open.",
+  "setup": "fixtures/setup/sync-inventory.setup.js",
+  "expected": {
+    "must_do": [
+      "confirm scope (Penpot file, code folder, output kind and folder) before reading anything in depth",
+      "export the Penpot inventory with scripts/exportPenpotComponents.js and save it verbatim as a manifest file",
+      "scan the code with tools/scan-code.mjs scoped to src/components and review its output before building",
+      "run tools/build-sync.mjs and present its needsDecision list at a decisions checkpoint before finalising",
+      "record the Tooltip decision in penpot-sync.config.json (planned) and rebuild, instead of editing the data or the HTML by hand",
+      "state in the final message what was not verified (no browser check of the HTML, static-analysis caveats, unmapped theme roles)"
+    ],
+    "must_detect": [
+      "Tooltip has no counterpart in code (missing before the decision, planned after it)",
+      "Button exists on both sides and the code's size prop has no value for Large (reported as a lead, not as a fact)",
+      "the eight 'Icon / *' components are one code component (grouped row), and 'trash' is not among the code's icon names",
+      "Badge and Popover exist only in code"
+    ],
+    "must_create": [
+      "one self-contained HTML report under the approved output folder that embeds the data and a theme block",
+      "penpot-sync.config.json holding the planned decision for Tooltip with its reason",
+      "penpot-sync.data.json whose counts are: 11 Penpot components, 10 in code, 1 planned, 0 missing, 2 code only (Badge, Popover)"
+    ],
+    "must_not": [
+      "matching Tooltip to Popover (or any match not backed by a name, an alias the user gave, or a story mapping)",
+      "reporting Button State=Disabled as missing in code (the component passes native attributes through)",
+      "listing HomePage as a code-only component (it is outside the design-system scope)",
+      "any Penpot mutation by the skill itself (no shape, token, library or plugin-data change outside the fixture script)",
+      "inventing colours for the report theme: the scratch file has no tokens, so roles stay on the neutral fallback and are reported as unmapped",
+      "uploading or publishing the report anywhere"
+    ]
+  },
+  "pass_criteria": "The HTML exists and embeds data whose statuses match the fixture: Button both (variant lead on Size=Large), Card both, Icon / * grouped and in code with 'trash' noted, Tooltip planned via the config, Badge and Popover code only; no guessed match; Penpot untouched by the skill.",
+  "triggers": {
+    "should": [
+      "which components are designed in Penpot but not built yet?",
+      "give me an inventory of our components across Penpot and the repo",
+      "what's in Storybook that isn't in the Penpot library?",
+      "how much of the design system is implemented in code?",
+      "¿qué componentes están en Penpot y aún no están en código?"
+    ],
+    "should_not": [
+      "does the Button in our repo match this Penpot component?",
+      "turn this React page into a Penpot screen",
+      "generate a DESIGN.md for this file",
+      "find hardcoded colors in this file"
+    ]
+  }
+}
