@@ -193,8 +193,9 @@ export function renderPenpotSync(root, data, options) {
           onclick: () => { state.mode = m; wrap.setAttribute("data-sync-mode", m); modeSwitch.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === m))); } })))
     : null;
   wrap.append(el("header", { class: "sync__head" }, [
-    el("div", { class: "sync__headrow" }, [el("p", { class: "sync__eyebrow", text: files || "Penpot" }), modeSwitch]),
-    el("h1", { class: "sync__title", text: data.title || "Penpot sync" }),
+    el("div", { class: "sync__headrow" }, [el("p", { class: "sync__eyebrow", text: opts.designOnly ? "Design-only inventory" : "Component inventory" }), modeSwitch]),
+    // always "Penpot Sync", followed by the design system it is about
+    el("h1", { class: "sync__title" }, ["Penpot Sync", (data.name || files) ? el("span", { class: "sync__name", text: data.name || files }) : null]),
     opts.designOnly ? el("p", { class: "sync__intro" }, [
       "Every component in the Penpot library. No code was analysed — there is nothing built to compare against yet — so this is the design-side inventory: what exists, how it varies, and the shape each component would take in code. ",
       data.generatedAt ? `Generated ${data.generatedAt}. ` : "",

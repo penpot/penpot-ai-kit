@@ -6,7 +6,7 @@
  *                       [--code <code-inventory.json>]      (omit it when there is no code yet: design-only inventory)
  *                       [--config penpot-sync.config.json] [--theme penpot-sync.theme.json]
  *                       [--out-html <file.html>] [--out-storybook <dir> [--renderer react|html|vue3|svelte|web-components]]
- *                       [--data-out <file.json>] [--storybook-url <url>] [--title "Penpot sync"]
+ *                       [--data-out <file.json>] [--storybook-url <url>] [--name "<design system name>"]
  *
  * Inputs
  *   --penpot  manifests written from scripts/exportPenpotComponents.js (one per Penpot file).
@@ -459,7 +459,9 @@ const relTo = (p) => (p ? relative(process.cwd(), resolve(p)).split("\\").join("
 const data = {
   schema: "penpot-sync/report@1",
   mode: designOnly ? "design-only" : "sync",
-  title: one("--title") || config.title || "Penpot sync",
+  // The inventory is always called "Penpot Sync"; what changes is the design system it is about.
+  title: "Penpot Sync",
+  name: one("--name") || config.name || manifests.map((m) => m.file).join(" · ").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim(),
   generatedAt: new Date().toISOString().slice(0, 10),
   files: manifests.map((m) => ({ name: m.file, fileId: m.fileId, exportedAt: m.exportedAt, penpotVersion: m.penpotVersion || null })),
   sources: { code: designOnly ? null : code.scope && code.scope.join(", ") !== "." ? code.scope.join(", ") : relTo(code.root) || ".", config: configPath ? relTo(configPath) : "penpot-sync.config.json" },
@@ -502,7 +504,7 @@ if (outHtml) {
     .replace("/*__SYNC_THEME__*/", () => themed.css)
     .replace("/*__SYNC_JS__*/", () => inlineJs)
     .replace("/*__SYNC_DATA__*/null", () => json)
-    .replace(/__SYNC_TITLE__/g, () => esc(data.title))
+    .replace(/__SYNC_TITLE__/g, () => esc(data.name ? `${data.title} — ${data.name}` : data.title))
     .replace("__SYNC_LANG__", () => esc(config.lang || "en")));
 }
 

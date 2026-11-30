@@ -72,7 +72,7 @@ Lives at the repo root, is committed, and holds every decision. All keys are opt
 
 ```json
 {
-  "title": "Penpot sync",
+  "name": "ACME Design System",
   "storybookUrl": "https://storybook.example.com",
   "codeScope": ["src/components/"],
   "aliases":    { "Text Link": "TextLink", "Card": ["ArticleCard", "CollectionCard"] },

@@ -25,6 +25,9 @@ Put the story where the other stories live (`code-inventory.json` → `storybook
 own `penpot-sync/` folder, and check the Storybook `stories` glob in `.storybook/main.*` covers it.
 
 ## What the page shows
+The inventory is always titled **Penpot Sync**, followed by the name of the design system it is about
+(`--name` or `config.name`; by default the Penpot file names). The Storybook story is `Penpot Sync` too.
+
 In design-only mode the counters describe the library (components to build, Penpot components, variant
 groups, families, naming hints, decisions), the filters are All / Variant groups / Single / Families /
 With hints, and the last column is the shape in code. Otherwise:

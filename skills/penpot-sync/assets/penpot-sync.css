@@ -59,6 +59,7 @@
 .sync__headrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .sync__eyebrow { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sync-text-tertiary); }
 .sync__title { margin: 0; font-family: var(--sync-font-display); font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.01em; }
+.sync__name { display: block; margin-top: 4px; font-family: var(--sync-font-body); font-size: 20px; line-height: 1.3; font-weight: 500; letter-spacing: 0; color: var(--sync-text-secondary); }
 .sync__intro { max-width: 68ch; margin: 0; color: var(--sync-text-secondary); font-size: 15px; }
 
 /* Summary */
