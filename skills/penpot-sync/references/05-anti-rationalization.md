@@ -17,5 +17,8 @@
 | "I'll upload the HTML somewhere so they can share it." | It carries team ids, board links and source paths. | Leave the file locally; publishing is the user's call. |
 | "There's no code yet, so I'll scaffold a few components to compare against." | Nobody asked for code, and stubs would show as "built". | Design-only mode: inventory the Penpot side and report the shape each component implies. |
 | "With no code there is nothing to report." | The design inventory, its families and naming loose ends are exactly what a team needs before building. | Run without `--code` and walk the user through the hints. |
+| "The decisions should be in Penpot too — I'll write the annotations while I'm at it." | It is the one step that changes the user's file; it is theirs to ask for. | Offer Phase 6; dry run, show the plan, write only on a yes, after a restore point. |
+| "There's no library yet, so I'll draw the components from the code." | That is a different job (`penpot-component-factory`), and nobody asked. | Code-only mode: report the inventory and the shape each component implies. |
+| "The token values differ, so the code is wrong." | The difference is a fact; which side is right is a decision. | Report both values per mode and ask. |
 | "The other Penpot file is not open — I'll skip it." | A partial inventory presented as whole is wrong. | Ask the user to open it (or to authorise navigation); otherwise state the scope in the report. |
 | "Same config as last time, nothing to show." | Components get added, renamed and deleted on both sides. | On a refresh, diff against the previous data file and report what changed. |

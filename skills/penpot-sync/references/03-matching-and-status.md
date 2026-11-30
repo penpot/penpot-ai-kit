@@ -52,6 +52,35 @@ The summary's `design` block lists the families and the hints. The numbers answe
 build": N Penpot components come to M components in code, with K designed combinations. When a
 repository appears later, run the same command with `--code` — the config and theme carry over.
 
+## Code-only mode
+Run `build-sync.mjs` without `--penpot` when nothing is designed yet. Rows are the code components (in
+`codeScope`, when set), grouped by folder; each is **To design** unless `config.codeOnly` says it is a
+helper that will stay code-only. **Shape in Penpot** is read from the props:
+- an enumerated prop → a variant axis (`size: "sm" | "md"` → `Size = Small · Medium`);
+- state-like booleans (`disabled`, `loading`, `selected`, `checked`…) → values of one `State` axis, with
+  `Default · Hover · Focus` added when the component is interactive (it takes handlers or native
+  attributes);
+- any other boolean → a `Yes · No` axis;
+- a `name` / `icon` prop with six values or more → not an axis but a set of components (`Icon / archive`…).
+Hints flag a component with no story, a matrix above 48 combinations, and props that could not be read.
+
+## Tokens
+Optional second tab: `--penpot-tokens` (from `scripts/exportPenpotTokens.js`) and/or `--code-tokens`
+(from `tools/scan-tokens.mjs`). One side alone lists that side (to build / to design).
+- **Match by name**, separators and case ignored: `color.bg.canvas` ↔ `--color-bg-canvas` ↔
+  `$color-bg-canvas`. `config.tokenPrefix` strips a prefix from code names (`"--ds-"`);
+  `config.tokenAliases` maps a Penpot token to a variable by hand.
+- **Values per mode.** Each Penpot mode is lined up with the code scope that names it
+  (`[data-theme="night"]` for `night`; `.dark` or `prefers-color-scheme: dark` for `dark`); the default
+  mode uses `:root`. Name the scope yourself when it cannot be inferred:
+  `"modeScopes": { "dark": "[data-theme=night]" }`. A mode with no scope in code is not compared.
+- **Normalised before comparing:** hex case and length, `rgb()` ↔ hex, `1rem` ↔ `16`, unitless ↔ `px`,
+  the first family of a font stack. A value that is still a `var()` reference is not compared.
+- **Composite tokens** (typography, shadow) are matched by name only.
+- A token JSON file sitting next to CSS variables is treated as their source, not as a second set.
+`config.ignoreTokens` leaves names or `prefix*` patterns out (primitives nobody consumes in code, test
+tokens).
+
 ## Variant comparison
 Only for matched components whose code props are known. For each Penpot axis:
 - a code prop with the same name → values are compared after normalizing (`Small` ↔ `sm`, `Medium` ↔
@@ -100,6 +129,8 @@ Lives at the repo root, is committed, and holds every decision. All keys are opt
 | `codeScope` | Path fragments that count as design-system code, for the "code only" list and for breaking ties. |
 | `ignoreCode` / `ignorePenpot` | Names, `prefix*` patterns or path fragments left out entirely. |
 | `groups` | Many Penpot components → one code component. |
+| `tokenPrefix` / `tokenAliases` / `modeScopes` / `ignoreTokens` | Token matching: prefix to strip, manual pairs, which code scope is which mode, names to leave out. |
+| `name` | The design system's name, shown after the fixed title "Penpot Sync". |
 | `families` | Names the axes of path-named siblings folded into one row; `familyMin` changes the threshold (default 4). |
 
 Every value in `penpotOnly`, `planned` and `drift` is a sentence a person agreed to. Propose the
@@ -115,6 +146,15 @@ wording from what you saw; do not write a reason the user did not confirm.
 - `unknownMappings` — a story or alias names a Penpot component that is not in the manifests: renamed
   or deleted in Penpot. Worth telling the team.
 - counts weigh a group by its members (42 icons count as 42).
+
+## Decisions that live in Penpot
+`build-sync.mjs` also writes `penpot-sync.annotations.json`: one entry per component with a decision
+(`planned`, `penpot`, `drift`) or a match (`both`). It is the input of
+`scripts/writeSyncAnnotations.js`, which — only when the user asks — writes them into the components'
+annotations as a marked line. On the next run the exporter reads the annotation back and the build
+treats `[Penpot Sync] Planned for code — …` / `Design-only — …` / `Drift vs code — …` as that decision
+(`decidedIn: "penpot"` on the row). The config file wins when both exist. Families and groups are not
+annotated (they are many components behind one row).
 
 ## The optional gate
 `node <skill>/tools/check-sync.mjs <folder>/penpot-sync.data.json` exits 1 when a Penpot component has

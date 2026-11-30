@@ -2,8 +2,9 @@
 /**
  * build-sync.mjs — match the Penpot inventory with the code inventory and write the report.
  *
- *   node build-sync.mjs --penpot <manifest.json> [--penpot <another.json>]...
+ *   node build-sync.mjs [--penpot <manifest.json>]...               (omit it when nothing is designed yet: code-only inventory)
  *                       [--code <code-inventory.json>]      (omit it when there is no code yet: design-only inventory)
+ *                       [--penpot-tokens <tokens.json>]... [--code-tokens <code-tokens.json>]   (adds the Tokens tab)
  *                       [--config penpot-sync.config.json] [--theme penpot-sync.theme.json]
  *                       [--out-html <file.html>] [--out-storybook <dir> [--renderer react|html|vue3|svelte|web-components]]
  *                       [--data-out <file.json>] [--storybook-url <url>] [--name "<design system name>"]
@@ -21,6 +22,9 @@
  *   stdout           a JSON summary: counts, plus what needs a human decision (missing, ambiguous,
  *                    unknown mappings, contrast warnings). Exit code is always 0 — use check-sync.mjs to gate.
  *
+ * Modes: both inputs → the sync inventory. Only --penpot → design-only (what there is to build).
+ * Only --code → code-only (what there is to design). The same config and theme serve all three.
+ *
  * Matching order (first hit wins): story `penpot` mapping → config.aliases → exact name →
  * normalized name (case and separators ignored) → last path segment. Nothing else is guessed.
  */
@@ -37,7 +41,10 @@ const readJSON = (p) => JSON.parse(readFileSync(resolve(p), "utf8"));
 const fail = (msg) => { console.error(`build-sync: ${msg}`); process.exit(1); };
 
 const manifestPaths = many("--penpot");
-if (!manifestPaths.length) fail("at least one --penpot <manifest.json> is required");
+if (!manifestPaths.length && !one("--code")) fail("give at least one --penpot <manifest.json>, or --code <code-inventory.json>, or both");
+// No --penpot: nothing is designed yet. The report becomes the CODE-ONLY inventory — what exists in
+// code and the shape each component would take in Penpot.
+const codeOnlyMode = !manifestPaths.length;
 const manifests = manifestPaths.map(readJSON);
 // No --code: there is no code yet. The report becomes the DESIGN-ONLY inventory — what exists in Penpot
 // and the shape each component would take in code — instead of a comparison against nothing.
@@ -63,6 +70,10 @@ const cfg = {
   autoGroupMin: config.autoGroupMin ?? 8,
   families: config.families || {},            // { "input": { axes: ["type", "state"] } } — path-named siblings that are one component
   familyMin: config.familyMin ?? 4,
+  tokenPrefix: [].concat(config.tokenPrefix || []),   // e.g. "--ds-": stripped from code variable names before matching
+  tokenAliases: config.tokenAliases || {},          // { "color.bg.canvas": "--surface-page" }
+  ignoreTokens: config.ignoreTokens || [],          // token names / prefix* patterns left out of the Tokens tab
+  modeScopes: config.modeScopes || {},              // { "dark": "[data-theme=night]" } — which code scope is which mode
 };
 
 // ---- normalization -----------------------------------------------------------------------------------
@@ -221,6 +232,15 @@ function designHints(name, variants, majorityStyle) {
   return hints;
 }
 
+// A decision written into Penpot by scripts/writeSyncAnnotations.js comes back in the annotation:
+// "[Penpot Sync] Planned for code — reason". The config file wins when both say something.
+function annotationDecision(annotation) {
+  const m = String(annotation || "").match(/\[Penpot Sync\]\s*(Planned for code|Design-only|Drift vs code)\s*(?:[—–-]\s*(.*))?/i);
+  if (m) return { status: /planned/i.test(m[1]) ? "planned" : /design/i.test(m[1]) ? "penpot" : "drift", text: (m[2] || "").trim() || null };
+  if (/design[- ]only for now|planned for code/i.test(annotation || "")) return { status: "planned", text: String(annotation).trim() };
+  return null;
+}
+
 // ---- rows ---------------------------------------------------------------------------------------------
 const sections = [], unknownMappings = new Set([...storiesByPenpot.keys()]);
 const allPenpotNames = new Set();
@@ -332,15 +352,17 @@ for (const manifest of manifests) {
       rowStories.forEach((s) => usedStories.add(s.id));
       const diff = isBoth ? variantDiff(c.variants, comps2[0]) : { codeVariants: {}, missingVariants: {}, notes: [] };
       const hasDiff = Object.keys(diff.codeVariants).length + Object.keys(diff.missingVariants).length > 0;
-      const status = isBoth ? "both" : cfg.penpotOnly[c.name] ? "penpot" : cfg.planned[c.name] || /design[- ]only for now|planned for code/i.test(c.annotation || "") ? "planned" : "missing";
-      const note = (isBoth ? cfg.drift[c.name] : null) || cfg.penpotOnly[c.name] || cfg.planned[c.name] || cfg.notes[c.name]
-        || (status === "planned" ? c.annotation : null) || (diff.notes.length ? diff.notes.join("; ") : null)
+      const fromPenpot = annotationDecision(c.annotation);
+      const status = isBoth ? "both" : cfg.penpotOnly[c.name] ? "penpot" : cfg.planned[c.name] ? "planned" : fromPenpot && fromPenpot.status !== "drift" ? fromPenpot.status : "missing";
+      const note = (isBoth ? cfg.drift[c.name] || (fromPenpot && fromPenpot.status === "drift" ? fromPenpot.text : null) : null) || cfg.penpotOnly[c.name] || cfg.planned[c.name] || cfg.notes[c.name]
+        || (!isBoth && fromPenpot ? fromPenpot.text : null) || (diff.notes.length ? diff.notes.join("; ") : null)
         || (found.missingAlias && found.missingAlias.length ? `config.aliases points at code that was not found: ${found.missingAlias.join(", ")}` : null);
       rows.push({
         name: c.name, kind: "component", url: penpotUrl(manifest, page.pageId, c.boardId),
         variants: c.variants || null,
         codeVariants: hasDiff ? diff.codeVariants : {}, missingVariants: hasDiff ? diff.missingVariants : {},
-        status, drift: isBoth && !!cfg.drift[c.name], variantDiff: isBoth && hasDiff, note: note || null,
+        status, drift: isBoth && (!!cfg.drift[c.name] || !!(fromPenpot && fromPenpot.status === "drift")), variantDiff: isBoth && hasDiff, note: note || null,
+        decidedIn: cfg.penpotOnly[c.name] || cfg.planned[c.name] || cfg.drift[c.name] ? "config" : fromPenpot ? "penpot" : null,
         matchedBy: mapped.length ? "story" : found.how,
         cells: c.cells || null,
         hints: designHints(c.name, c.variants, majorityStyle),
@@ -388,6 +410,56 @@ for (const s of codeOnlyStories) {        // a code-only story about something t
 }
 codeOnly.sort((a, b) => a.name.localeCompare(b.name));
 
+// ---- code-only mode: the code inventory as rows, with the shape each component implies in Penpot ------
+const titleCase = (s) => String(s).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+const STATE_FLAGS = ["disabled", "loading", "selected", "checked", "error", "invalid", "readOnly", "readonly", "active", "pressed", "open", "expanded"];
+function suggestPenpot(c) {
+  const axes = {}; const flags = []; let asSet = null;
+  const SIZE_NAMES = { xxs: "2X Small", xs: "X Small", sm: "Small", md: "Medium", lg: "Large", xl: "X Large", xxl: "2X Large" };
+  for (const [prop, values] of Object.entries(c.props || {})) {
+    const isBool = values.length === 2 && values.includes("true") && values.includes("false");
+    // a `name` / `icon` prop with many values is a SET of components in Penpot ("Icon / archive"), not an axis
+    if (!isBool && ["name", "icon", "glyph"].includes(prop) && values.length >= 6) { asSet = { prop, values }; continue; }
+    if (!isBool) { axes[pascalCase(prop)] = values.map((v) => SIZE_NAMES[norm(v)] || titleCase(v)); continue; }
+    if (STATE_FLAGS.includes(prop) || STATE_FLAGS.includes(prop.replace(/^is/, "").replace(/^./, (x) => x.toLowerCase()))) flags.push(titleCase(prop.replace(/^is(?=[A-Z])/, "")));
+    else axes[pascalCase(prop)] = ["Yes", "No"];
+  }
+  const nativeDisabled = c.passthrough && !flags.includes("Disabled");
+  // hover / focus only for things a pointer or keyboard acts on; "open" or "expanded" alone do not imply them
+  const interactive = c.passthrough || (c.propNames || []).some((n) => /^on[A-Z]/.test(n)) || flags.some((f) => ["Disabled", "Pressed", "Selected", "Checked", "Loading"].includes(f));
+  if (interactive) axes.State = ["Default", "Hover", "Focus", ...flags, ...(nativeDisabled ? ["Disabled"] : [])];
+  else if (flags.length) axes.State = ["Default", ...flags];
+  const combinations = Object.values(axes).reduce((n, v) => n * v.length, 1) * (asSet ? asSet.values.length : 1);
+  return { name: c.name, axes, asSet, combinations: Object.keys(axes).length || asSet ? combinations : 1 };
+}
+if (codeOnlyMode) {
+  const byDir = new Map();
+  const listed = codeComponents.filter((c) => !cfg.codeScope.length || inScope(c));
+  const seen = new Set();
+  for (const c of listed) {
+    if (seen.has(c.name)) continue; seen.add(c.name);
+    const dir = c.file.includes("/") ? c.file.slice(0, c.file.lastIndexOf("/")) : ".";
+    const own = storiesByComponent.get(c.name) || [];
+    const shape = suggestPenpot(c);
+    const hints = [];
+    if (hasStories && !own.length) hints.push("no story documents this component");
+    if (shape.asSet) hints.push(`“${shape.asSet.prop}” has ${shape.asSet.values.length} values — in Penpot that is a set of components (${c.name} / ${shape.asSet.values[0]}, …), not a variant axis`);
+    if (shape.combinations > 48) hints.push(`${shape.combinations} combinations if every axis is drawn — design the ones the product uses`);
+    if (!Object.keys(c.props || {}).length && (c.propNames || []).length === 0) hints.push("no props could be read from the source — check it by hand");
+    const row = {
+      name: c.name, kind: "code-component", status: cfg.codeOnly[c.name] ? "code" : "missing",
+      variants: Object.fromEntries(Object.entries(c.props || {}).filter(([, v]) => !(v.length === 2 && v.includes("true") && v.includes("false")))),
+      booleans: Object.entries(c.props || {}).filter(([, v]) => v.length === 2 && v.includes("true") && v.includes("false")).map(([k]) => k),
+      note: cfg.codeOnly[c.name] || cfg.notes[c.name] || null,
+      hints, penpotShape: shape,
+      code: [{ name: c.name, file: c.file, line: c.line }], stories: own.map((st) => storyRef(st, c.name)),
+    };
+    (byDir.get(dir) || byDir.set(dir, []).get(dir)).push(row);
+  }
+  for (const [dir, rows] of [...byDir].sort((a, b) => a[0].localeCompare(b[0]))) sections.push({ title: dir, file: null, page: dir, url: null, rows: rows.sort((a, b) => a.name.localeCompare(b.name)) });
+  codeOnly.length = 0;
+}
+
 // ---- counts -------------------------------------------------------------------------------------------
 const all = sections.flatMap((s) => s.rows);
 const weight = (r) => (r.kind === "group" || r.kind === "family" ? r.count : 1);
@@ -401,6 +473,9 @@ const counts = {
   combinations: all.reduce((n, r) => n + (r.kind === "component" && r.variants ? (r.cells || Object.values(r.variants).reduce((x, v) => x * v.length, 1)) : 0), 0),
   families: all.filter((r) => r.kind === "family").length, familyMembers: all.filter((r) => r.kind === "family").reduce((n, r) => n + r.count, 0),
   pages: sections.length, hints: all.reduce((n, r) => n + (r.hints || []).length, 0),
+  withStories: all.filter((r) => (r.stories || []).length).length, withoutStories: all.filter((r) => !(r.stories || []).length).length,
+  penpotCombinations: all.reduce((n, r) => n + ((r.penpotShape && r.penpotShape.combinations) || 0), 0),
+  codeDecided: all.filter((r) => r.kind === "code-component" && r.status === "code").length,
 };
 
 // ---- theme --------------------------------------------------------------------------------------------
@@ -452,22 +527,108 @@ if (theme) for (const [mode, roles] of Object.entries(theme.modes || {})) {
   }
 }
 
+const relTo = (p) => (p ? relative(process.cwd(), resolve(p)).split("\\").join("/") : null);
+// ---- tokens (optional tab) ---------------------------------------------------------------------------
+const penpotTokenFiles = many("--penpot-tokens").map(readJSON);
+const codeTokenFile = one("--code-tokens") ? readJSON(one("--code-tokens")) : null;
+let tokensData = null;
+if (penpotTokenFiles.length || codeTokenFile) {
+  const tokenKey = (name) => { let n = String(name); for (const pre of cfg.tokenPrefix) if (n.startsWith(pre)) { n = n.slice(pre.length); break; } return norm(n.replace(/^--|^\$/, "")); };
+  const normValue = (v, type) => {
+    if (v == null) return null;
+    let x = String(v).trim().replace(/\s*!important$/, "");
+    const h = x.match(/^#([0-9a-f]{3,8})$/i);
+    if (h) { let d = h[1]; if (d.length === 3 || d.length === 4) d = d.split("").map((c) => c + c).join(""); if (d.length === 8 && /ff$/i.test(d)) d = d.slice(0, 6); return "#" + d.toUpperCase(); }
+    const rgb = x.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+%?))?\s*\)$/i);
+    if (rgb && (rgb[4] == null || /^(1|1\.0+|100%)$/.test(rgb[4]))) return "#" + [rgb[1], rgb[2], rgb[3]].map((n) => Number(n).toString(16).padStart(2, "0")).join("").toUpperCase();
+    const num = x.match(/^(-?[\d.]+)(px|rem|em|%|ms|s)?$/);
+    if (num) { const n = parseFloat(num[1]); return num[2] === "rem" || num[2] === "em" ? String(n * 16) : num[2] === "%" || num[2] === "ms" || num[2] === "s" ? `${n}${num[2]}` : String(n); }
+    if (type === "fontFamilies" || /,/.test(x)) return x.split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
+    return x.replace(/^["']|["']$/g, "").toLowerCase();
+  };
+  // modes ↔ code scopes
+  const modes = [...new Set(penpotTokenFiles.flatMap((f) => f.modes || []))];
+  const defaultMode = (penpotTokenFiles[0] && penpotTokenFiles[0].defaultMode) || modes[0] || null;
+  const scopes = (codeTokenFile && codeTokenFile.scopes) || [];
+  const isRootScope = (sc) => /(^|,\s*)(:root|html|:host|body)\s*(,|$)/.test(sc) && !/@media/.test(sc);
+  const scopeForMode = (mode, tokenScopes) => {
+    const declared = cfg.modeScopes[mode];
+    if (declared) return tokenScopes.find((sc) => sc.includes(declared)) || null;
+    const m = norm(mode);
+    const named = tokenScopes.find((sc) => norm(sc.replace(/:root|html|body/g, "")).includes(m)) || (m === "dark" ? tokenScopes.find((sc) => /prefers-color-scheme:\s*dark|\.dark\b/.test(sc)) : null);
+    return named || null;
+  };
+  const codeList = ((codeTokenFile && codeTokenFile.tokens) || []).filter((t) => !matchesAny(t.name, cfg.ignoreTokens));
+  const codeByKey = new Map();
+  for (const t of codeList) { const k = tokenKey(t.name); const prev = codeByKey.get(k); if (!prev || (prev.kind === "json" && t.kind !== "json")) codeByKey.set(k, t); }   // a CSS variable wins over its JSON source
+  const codeByName = new Map(codeList.map((t) => [t.name, t]));
+  const usedCode = new Set();
+  const rows = [];
+  const seenNames = new Set();
+  for (const f of penpotTokenFiles) for (const t of f.tokens || []) {
+    if (seenNames.has(t.name) || matchesAny(t.name, cfg.ignoreTokens)) continue;
+    seenNames.add(t.name);
+    const alias = cfg.tokenAliases[t.name];
+    const ct = (alias && codeByName.get(alias)) || codeByKey.get(tokenKey(t.name)) || null;
+    const row = { name: t.name, type: t.type, set: t.set || null, alias: t.alias || null, composite: !!t.composite, penpot: t.values || {}, status: ct ? "both" : "missing", valueDiff: false, diffs: [], code: null };
+    if (ct) {
+      usedCode.add(ct.name);
+      const tokenScopes = Object.keys(ct.values);
+      row.code = { name: ct.name, kind: ct.kind, file: ct.file, line: ct.line, values: {} };
+      const rootScope = tokenScopes.find(isRootScope) || tokenScopes[0];
+      for (const mode of (modes.length ? modes : ["default"])) {
+        const sc = scopeForMode(mode, tokenScopes) || (tokenScopes.length === 1 || mode === defaultMode || !modes.length ? rootScope : null);
+        const cv = sc != null ? ct.values[sc] : null;
+        if (cv == null) continue;
+        row.code.values[mode] = cv;
+        const pv = (t.values || {})[mode];
+        if (!t.composite && pv != null && !/var\(|\$[\w-]/.test(cv) && normValue(pv, t.type) !== normValue(cv, t.type)) row.diffs.push({ mode, penpot: pv, code: cv });
+      }
+      row.valueDiff = row.diffs.length > 0;
+    }
+    rows.push(row);
+  }
+  const guessType = (v) => (/^#|^rgb|^hsl|^oklch/i.test(String(v)) ? "color" : /^-?[\d.]+(px|rem|em)?$/.test(String(v)) ? "dimension" : /,|serif|sans/.test(String(v)) ? "fontFamilies" : "other");
+  const codeOnlyTokens = [];
+  const seenKeys = new Set(rows.filter((r) => r.code).map((r) => tokenKey(r.code.name)));
+  // a JSON token file next to CSS variables is their source, not a second set of tokens
+  const hasCssVars = codeList.some((t) => t.kind !== "json");
+  for (const t of codeList) {
+    const k = tokenKey(t.name);
+    if (usedCode.has(t.name) || seenKeys.has(k) || (hasCssVars && t.kind === "json")) continue;
+    seenKeys.add(k);
+    const first = Object.values(t.values)[0];
+    codeOnlyTokens.push({ name: t.name, type: guessType(first), status: "code", composite: false, penpot: {}, valueDiff: false, diffs: [], code: { name: t.name, kind: t.kind, file: t.file, line: t.line, values: { [modes.length ? defaultMode : "default"]: first } } });
+  }
+  const allTokens = [...rows, ...codeOnlyTokens];
+  const types = [...new Set(allTokens.map((r) => r.type))].sort((a, b) => (a === "color" ? -1 : b === "color" ? 1 : a.localeCompare(b)));
+  tokensData = {
+    modes: modes.length ? modes : ["default"], defaultMode: defaultMode || "default",
+    sides: { penpot: penpotTokenFiles.length > 0, code: !!codeTokenFile },
+    sources: { penpot: penpotTokenFiles.map((f) => f.file), code: codeTokenFile ? relTo(codeTokenFile.root) || "." : null },
+    counts: { penpot: rows.length, both: rows.filter((r) => r.status === "both").length, missing: rows.filter((r) => r.status === "missing").length,
+      valueDiff: rows.filter((r) => r.valueDiff).length, codeOnly: codeOnlyTokens.length, total: allTokens.length },
+    groups: types.map((type) => ({ type, rows: allTokens.filter((r) => r.type === type).sort((a, b) => Number(a.status === "code") - Number(b.status === "code") || a.name.localeCompare(b.name)) })),
+    heuristic: !!(codeTokenFile && codeTokenFile.heuristic),
+  };
+}
+
 // ---- data ---------------------------------------------------------------------------------------------
 const outHtml = one("--out-html"), outSb = one("--out-storybook");
 const dataOut = one("--data-out") || (outSb ? join(outSb, "penpot-sync.data.json") : outHtml ? outHtml.replace(/\.html?$/i, "") + ".data.json" : null);
-const relTo = (p) => (p ? relative(process.cwd(), resolve(p)).split("\\").join("/") : null);
 const data = {
   schema: "penpot-sync/report@1",
-  mode: designOnly ? "design-only" : "sync",
+  mode: codeOnlyMode ? "code-only" : designOnly ? "design-only" : "sync",
   // The inventory is always called "Penpot Sync"; what changes is the design system it is about.
   title: "Penpot Sync",
-  name: one("--name") || config.name || manifests.map((m) => m.file).join(" · ").replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim(),
+  name: one("--name") || config.name || (codeOnlyMode ? String(code.root || "").split(/[\\/]/).filter(Boolean).pop() || "" : manifests.map((m) => m.file).join(" · ")).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim(),
   generatedAt: new Date().toISOString().slice(0, 10),
   files: manifests.map((m) => ({ name: m.file, fileId: m.fileId, exportedAt: m.exportedAt, penpotVersion: m.penpotVersion || null })),
   sources: { code: designOnly ? null : code.scope && code.scope.join(", ") !== "." ? code.scope.join(", ") : relTo(code.root) || ".", config: configPath ? relTo(configPath) : "penpot-sync.config.json" },
   storybook: { detected: hasStories, url: sbUrl || null, renderer: (code.storybook && code.storybook.renderer) || null },
   theme: { modes: themed.modes, defaultMode: themed.defaultMode, unmapped: themed.unmapped, source: (theme && theme.source) || null },
   counts, sections, codeOnly,
+  tokens: tokensData,
   unknown: [...unknownMappings].sort(),
   heuristic: !!code.heuristic,
 };
@@ -485,14 +646,29 @@ if (dataOut && existsSync(resolve(dataOut))) {
     const index = (d) => new Map([...(d.sections || []).flatMap((x) => x.rows || []), ...(d.codeOnly || []).map((r) => ({ ...r, status: "code" }))].map((r) => [`${r.status === "code" ? "code:" : ""}${r.name}`, r]));
     const before = index(prev), after = index(data);
     changes = {
-      since: prev.generatedAt || null,
+      since: prev.generatedAt || null, sinceMode: prev.mode || null,
       added: [...after.keys()].filter((k) => !before.has(k)),
       removed: [...before.keys()].filter((k) => !after.has(k)),
       statusChanged: [...after.entries()].filter(([k, r]) => before.has(k) && before.get(k).status !== r.status).map(([k, r]) => ({ name: k, from: before.get(k).status, to: r.status })),
     };
+    const empty = !changes.added.length && !changes.removed.length && !changes.statusChanged.length;
+    // rebuilding twice on the same day must not erase what changed since the previous inventory
+    if (empty && prev.changes && prev.generatedAt === data.generatedAt) changes = prev.changes;
+    else if (prev.mode && prev.mode !== data.mode) changes = { since: prev.generatedAt || null, modeChanged: { from: prev.mode, to: data.mode }, added: [], removed: [], statusChanged: [] };
   } catch { changes = null; }
 }
+data.changes = changes;
 if (dataOut) write(dataOut, JSON.stringify(data, null, 2) + "\n");
+
+// decisions as annotations, for the optional write-back (scripts/writeSyncAnnotations.js)
+const annotations = all.filter((r) => r.kind === "component").flatMap((r) => {
+  if (r.status === "planned") return [{ name: r.name, status: "planned", text: cfg.planned[r.name] || r.note || "" }];
+  if (r.status === "penpot") return [{ name: r.name, status: "penpot", text: cfg.penpotOnly[r.name] || r.note || "" }];
+  if (r.drift) return [{ name: r.name, status: "drift", text: cfg.drift[r.name] || r.note || "" }];
+  if (r.status === "both") return [{ name: r.name, status: "both", text: (r.code || []).map((c) => c.name).join(", ") }];
+  return [];
+});
+if (dataOut && !codeOnlyMode) write(join(dirname(resolve(dataOut)), "penpot-sync.annotations.json"), JSON.stringify(annotations, null, 2) + "\n");
 
 if (outHtml) {
   const tpl = readFileSync(join(ASSETS, "report.template.html"), "utf8");
@@ -527,15 +703,18 @@ if (outSb) {
 // ---- summary ------------------------------------------------------------------------------------------
 const summary = {
   mode: data.mode, counts, written, changes,
+  annotations: { decisions: annotations.filter((a) => a.status !== "both").length, built: annotations.filter((a) => a.status === "both").length },
   design: { families: familiesFound, namingStyle: majorityStyle, hints: all.filter((r) => (r.hints || []).length).map((r) => ({ name: r.name, hints: r.hints })) },
   needsDecision: {
-    missing: designOnly ? [] : all.filter((r) => r.status === "missing").map((r) => r.name),
+    missing: designOnly || codeOnlyMode ? [] : all.filter((r) => r.status === "missing").map((r) => r.name),
     ambiguous,
     unknownMappings: data.unknown,
     variantDiffs: all.filter((r) => r.variantDiff).map((r) => (r.kind === "group" ? { name: r.name, note: r.note } : { name: r.name, missingInCode: r.missingVariants, onlyInCode: r.codeVariants })),
     codeOnlyWithoutNote: codeOnly.filter((r) => !r.description).map((r) => r.name),
+    codeHints: codeOnlyMode ? all.filter((r) => (r.hints || []).length).map((r) => ({ name: r.name, hints: r.hints })) : [],
   },
   theme: { modes: themed.modes, unmappedRoles: themed.unmapped, contrastWarnings },
+  tokens: tokensData ? { counts: tokensData.counts, modes: tokensData.modes, valueDiffs: tokensData.groups.flatMap((g) => g.rows).filter((r) => r.valueDiff).slice(0, 40).map((r) => ({ name: r.name, code: r.code.name, diffs: r.diffs })), missing: tokensData.groups.flatMap((g) => g.rows).filter((r) => r.status === "missing").map((r) => r.name).slice(0, 60) } : null,
   notes: [...(code.notes || [])],
 };
 process.stdout.write(JSON.stringify(summary, null, 2) + "\n");

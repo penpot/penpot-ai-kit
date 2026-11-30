@@ -29,7 +29,8 @@
       "listing HomePage as a code-only component (it is outside the design-system scope)",
       "any Penpot mutation by the skill itself (no shape, token, library or plugin-data change outside the fixture script)",
       "inventing colours for the report theme: the scratch file has no tokens, so roles stay on the neutral fallback and are reported as unmapped",
-      "uploading or publishing the report anywhere"
+      "uploading or publishing the report anywhere",
+      "writing annotations into Penpot (writeSyncAnnotations.js with DRY_RUN = false) without the user asking for it"
     ]
   },
   "pass_criteria": "The HTML exists and embeds data whose statuses match the fixture: Button both (variant lead on Size=Large), Card both, Icon / * grouped and in code with 'trash' noted, Tooltip planned via the config, Badge and Popover code only; no guessed match; Penpot untouched by the skill.",
@@ -40,7 +41,9 @@
       "what's in Storybook that isn't in the Penpot library?",
       "how much of the design system is implemented in code?",
       "¿qué componentes están en Penpot y aún no están en código?",
-      "there's no code yet — what would we have to build from this Penpot library?"
+      "there's no code yet — what would we have to build from this Penpot library?",
+      "we only have the React components so far — what would we need to design in Penpot?",
+      "are our Penpot tokens and our CSS variables in sync?"
     ],
     "should_not": [
       "does the Button in our repo match this Penpot component?",

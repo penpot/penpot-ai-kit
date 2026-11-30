@@ -61,6 +61,7 @@ for (const p of penpotUtils.getPages()) {
       entry.cells = cells.length;
     }
     let note = null; try { note = c.annotation || null; } catch (e) { note = null; }
+    if (!note && isVariant) { try { for (const v of c.variants.variantComponents() || []) { if (v.annotation) { note = v.annotation; break; } } } catch (e) {} }
     if (note) entry.annotation = String(note);
     seen.set(name, entry);
   }

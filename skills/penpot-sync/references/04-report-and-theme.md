@@ -32,7 +32,12 @@ In design-only mode the counters describe the library (components to build, Penp
 groups, families, naming hints, decisions), the filters are All / Variant groups / Single / Families /
 With hints, and the last column is the shape in code. Otherwise:
 
-Header (file names, title, how it was generated) · six counters and a coverage bar · a sticky toolbar
+With tokens, a **Components | Tokens** tab bar sits under the header; the Tokens tab has its own
+counters, search and filters (All / In both / Value differs / Not in code / Code only) and one table
+per token type, with a colour swatch and the value per mode on each side. After a refresh, a **Since
+<date>** block lists what is new, removed or changed status.
+
+Header (title, how it was generated) · six counters and a coverage bar · a sticky toolbar
 (search by component or variant value; filters: All / In both / Drift / To build / Penpot only / Code
 only / With notes) · one table per Penpot page (component + link to its board, variants as chips,
 status pills, stories or source file, the note) · a "Code only" table · a footer with the caveats.
