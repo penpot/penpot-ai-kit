@@ -24,6 +24,34 @@ it could not find among them. Declare it explicitly to control the wording or th
 "groups": { "Icon": { "component": "Icon", "prop": "name", "label": "icons, 24 × 24" } }
 ```
 
+## Families
+Some libraries name states and types in the component **path** instead of using variants:
+`input / email / hover`, `input / email / disabled`, `input / search / hover`… — twenty components that
+are one `<Input type state>` in code. From 4 siblings of the same depth under one prefix, the build
+folds them into a single row, reads the axes from the path segments, and says so on the row ("20
+components, read from their names — not Penpot variants"). Axis names are guessed (`type`, `state`);
+name them yourself when the guess is off:
+
+```json
+"families": { "input": { "axes": ["type", "state"] } }
+```
+A family matches code by its prefix name (`input` ↔ `Input`). It is also a design finding: those
+components could be one variant group in Penpot.
+
+## Design-only mode
+Run `build-sync.mjs` without `--code` when there is no code yet. Nothing is matched; every component
+is **To build** unless the config already records a decision. Each row gains:
+- **Shape in code** — read from the variant axes: an axis whose values are yes/no, on/off or true/false
+  becomes a boolean prop; a state axis becomes CSS states (hover, focus, pressed) plus a boolean for
+  each flag (disabled, selected, checked…); any other axis becomes an enumerated prop. The component
+  name is the Penpot name in PascalCase.
+- **Hints** — an axis still called `Property 1`; an axis with a single value; a component whose name
+  style differs from the rest of the library; a family that could be a variant group.
+
+The summary's `design` block lists the families and the hints. The numbers answer "how much is there to
+build": N Penpot components come to M components in code, with K designed combinations. When a
+repository appears later, run the same command with `--code` — the config and theme carry over.
+
 ## Variant comparison
 Only for matched components whose code props are known. For each Penpot axis:
 - a code prop with the same name → values are compared after normalizing (`Small` ↔ `sm`, `Medium` ↔
@@ -72,6 +100,7 @@ Lives at the repo root, is committed, and holds every decision. All keys are opt
 | `codeScope` | Path fragments that count as design-system code, for the "code only" list and for breaking ties. |
 | `ignoreCode` / `ignorePenpot` | Names, `prefix*` patterns or path fragments left out entirely. |
 | `groups` | Many Penpot components → one code component. |
+| `families` | Names the axes of path-named siblings folded into one row; `familyMin` changes the threshold (default 4). |
 
 Every value in `penpotOnly`, `planned` and `drift` is a sentence a person agreed to. Propose the
 wording from what you saw; do not write a reason the user did not confirm.

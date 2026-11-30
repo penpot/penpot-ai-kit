@@ -7,21 +7,24 @@
  * A role the design system does not cover keeps its fallback — never an invented brand value.
  */
 .sync {
+  /* primary roles — the ones a theme should fill */
   --sync-bg-canvas: #f7f7f8;
   --sync-bg-surface: #ffffff;
-  --sync-bg-muted: #f0f1f3;
-  --sync-bg-sunken: #e9eaee;
-  --sync-bg-selected: #e6ecfb;
   --sync-text-primary: #16181d;
-  --sync-text-secondary: #4a4f5a;
-  --sync-text-tertiary: #6b7180;
   --sync-text-accent: #2457d6;
-  --sync-border-subtle: #dfe2e8;
-  --sync-border-strong: #a9aebb;
   --sync-success: #18794e;
   --sync-warning: #8f5a00;
   --sync-error: #b42318;
   --sync-info: #1f5fbf;
+  /* secondary roles — derived from the primary ones unless the theme maps them, so a design system with
+     only a background, a surface and a text colour still produces a coherent page in every mode */
+  --sync-bg-muted: color-mix(in srgb, var(--sync-text-primary) 6%, var(--sync-bg-surface));
+  --sync-bg-sunken: color-mix(in srgb, var(--sync-text-primary) 11%, var(--sync-bg-surface));
+  --sync-bg-selected: color-mix(in srgb, var(--sync-text-accent) 12%, var(--sync-bg-surface));
+  --sync-text-secondary: color-mix(in srgb, var(--sync-text-primary) 78%, var(--sync-bg-surface));
+  --sync-text-tertiary: color-mix(in srgb, var(--sync-text-primary) 66%, var(--sync-bg-surface));
+  --sync-border-subtle: color-mix(in srgb, var(--sync-text-primary) 14%, var(--sync-bg-surface));
+  --sync-border-strong: color-mix(in srgb, var(--sync-text-primary) 45%, var(--sync-bg-surface));
   --sync-success-subtle: color-mix(in srgb, var(--sync-success) 12%, var(--sync-bg-surface));
   --sync-warning-subtle: color-mix(in srgb, var(--sync-warning) 14%, var(--sync-bg-surface));
   --sync-error-subtle: color-mix(in srgb, var(--sync-error) 11%, var(--sync-bg-surface));
@@ -79,6 +82,7 @@
 
 /* Toolbar */
 .sync-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; margin-bottom: 16px; background: var(--sync-bg-canvas); border-bottom: 1px solid var(--sync-border-subtle); }
+.sync-toolbar--spaced { margin-top: 24px; }
 .sync-search { flex: 1 1 260px; max-width: 360px; }
 .sync-search__input { width: 100%; padding: 8px 12px; font: inherit; color: var(--sync-text-primary); background: var(--sync-bg-surface); border: 1px solid var(--sync-border-strong); border-radius: var(--sync-radius-md); }
 .sync-search__input::placeholder { color: var(--sync-text-tertiary); }
@@ -138,6 +142,18 @@
 .sync-files code { font-size: 11px; }
 .sync-note { display: block; margin-top: 6px; padding: 6px 10px; border-left: 2px solid var(--sync-border-strong); color: var(--sync-text-secondary); font-size: 12px; background: var(--sync-bg-sunken); border-radius: 0 var(--sync-radius-sm) var(--sync-radius-sm) 0; }
 .sync-note--warn { border-left-color: var(--sync-warning); }
+
+/* Design-only inventory: the shape a component would take in code, and naming hints */
+.sync-shape { display: flex; flex-direction: column; gap: 4px; }
+.sync-shape__name { font-family: var(--sync-font-mono); font-size: 13px; font-weight: 600; color: var(--sync-text-primary); }
+.sync-shape__props { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; font-family: var(--sync-font-mono); font-size: 11.5px; color: var(--sync-text-secondary); }
+.sync-shape__props b { font-weight: 600; color: var(--sync-text-primary); }
+.sync-shape__css { font-size: 11.5px; color: var(--sync-text-tertiary); }
+.sync-hints { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.sync-hint { padding: 4px 10px; border-left: 2px solid var(--sync-warning); color: var(--sync-text-secondary); font-size: 12px; background: var(--sync-bg-sunken); border-radius: 0 var(--sync-radius-sm) var(--sync-radius-sm) 0; }
+.sync-status--todo { background: var(--sync-info-subtle); color: var(--sync-info); }
+.sync-stat--info .sync-stat__value { color: var(--sync-info); }
+.sync-derived { font-size: 11px; color: var(--sync-text-tertiary); }
 
 .sync-empty { padding: 48px 0; text-align: center; color: var(--sync-text-tertiary); }
 .sync-foot { margin-top: 32px; color: var(--sync-text-tertiary); font-size: 12px; max-width: 80ch; }

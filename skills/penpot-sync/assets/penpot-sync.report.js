@@ -18,7 +18,15 @@ const STATUS_LABEL = {
   code: "Code only",
   drift: "Drift",
   variants: "Variants differ",
+  todo: "To build",
 };
+const DESIGN_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "variantGroups", label: "Variant groups" },
+  { id: "single", label: "Single" },
+  { id: "families", label: "Families" },
+  { id: "hints", label: "With hints" },
+];
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "both", label: "In both" },
@@ -67,12 +75,13 @@ function statusPill(kind) {
 
 function variantsCell(row) {
   if (row.kind === "group") return el("span", { class: "sync-none", text: `${row.count} ${row.countLabel || "components"}` });
+  const derived = row.derivedVariants ? el("span", { class: "sync-derived", text: `${row.count} components, read from their names — not Penpot variants` }) : null;
   const penpot = row.variants || {};
   const extra = row.codeVariants || {};
   const missing = row.missingVariants || {};
   const props = [...new Set([...Object.keys(penpot), ...Object.keys(extra)])];
   if (!props.length) return el("span", { class: "sync-none", text: row.status === "code" ? "—" : "Single component" });
-  return el("div", { class: "sync-props" }, props.map((prop) =>
+  return el("div", { class: "sync-props" }, [derived, ...props.map((prop) =>
     el("div", { class: "sync-prop" }, [
       el("span", { class: "sync-prop__name", text: prop }),
       el("span", { class: "sync-chips" }, [
@@ -83,7 +92,24 @@ function variantsCell(row) {
         ...(extra[prop] || []).map((v) => el("span", { class: "sync-chip sync-chip--extra", title: "Only in code", text: `+ ${v}` })),
       ]),
     ])
-  ));
+  )]);
+}
+
+/** Design-only inventory: the shape the component would take in code, read from its variants. */
+function shapeCell(row) {
+  const out = [];
+  const sh = row.suggested;
+  if (sh && row.kind !== "group") {
+    const props = (sh.props || []).map((p) => el("li", {}, [el("b", { text: p.name }), p.type === "boolean" ? ": boolean" : `: ${(p.values || []).map((v) => `"${v}"`).join(" | ")}`]));
+    out.push(el("div", { class: "sync-shape" }, [
+      el("span", { class: "sync-shape__name", text: `<${sh.name}>` }),
+      props.length ? el("ul", { class: "sync-shape__props" }, props) : el("span", { class: "sync-shape__css", text: "no props implied by the design" }),
+      (sh.cssStates || []).length ? el("span", { class: "sync-shape__css", text: `CSS states: ${sh.cssStates.join(", ")}` }) : null,
+    ]));
+  }
+  if ((row.hints || []).length) out.push(el("ul", { class: "sync-hints" }, row.hints.map((h) => el("li", { class: "sync-hint", text: h }))));
+  if (row.note) out.push(el("span", { class: `sync-note${row.status === "penpot" ? "" : " sync-note--warn"}`, text: row.note }));
+  return out;
 }
 
 function codeCell(row, opts) {
@@ -105,7 +131,7 @@ function codeCell(row, opts) {
 }
 
 function table(rows, opts, headings) {
-  const h = headings || ["Component", "Variants", "Status", opts.hasStories ? "Storybook" : "Code"];
+  const h = headings || ["Component", "Variants", "Status", opts.designOnly ? "Shape in code" : opts.hasStories ? "Storybook" : "Code"];
   return el("table", { class: "sync-table" }, [
     el("colgroup", {}, ["c-name", "c-variants", "c-status", "c-stories"].map((c) => el("col", { class: c }))),
     el("thead", {}, el("tr", {}, h.map((t) => el("th", { scope: "col", text: t })))),
@@ -114,11 +140,11 @@ function table(rows, opts, headings) {
         el("td", {}, el("div", { class: "sync-name" }, [el("strong", { text: row.name }), penpotLink(row.url)])),
         el("td", { "data-label": h[1] }, row.status === "code" && row.description ? el("span", { text: row.description }) : variantsCell(row)),
         el("td", { "data-label": h[2] }, el("span", { class: "sync-pills" }, [
-          statusPill(row.status),
+          statusPill(opts.designOnly && row.status === "missing" ? "todo" : row.status),
           row.drift ? statusPill("drift") : null,
           !row.drift && row.variantDiff ? statusPill("variants") : null,
         ])),
-        el("td", { "data-label": h[3] }, codeCell(row, opts)),
+        el("td", { "data-label": h[3] }, opts.designOnly ? shapeCell(row) : codeCell(row, opts)),
       ])
     )),
   ]);
@@ -130,6 +156,10 @@ function matches(row, filter, q) {
     if (!hay.includes(q)) return false;
   }
   switch (filter) {
+    case "variantGroups": return row.kind === "component" && !!row.variants;
+    case "single": return row.kind === "component" && !row.variants;
+    case "families": return row.kind === "family" || row.kind === "group";
+    case "hints": return (row.hints || []).length > 0 || !!row.note;
     case "both": return row.status === "both";
     case "drift": return !!row.drift || !!row.variantDiff;
     case "todo": return row.status === "planned" || row.status === "missing";
@@ -143,6 +173,7 @@ function matches(row, filter, q) {
 export function renderPenpotSync(root, data, options) {
   const opts = Object.assign({ storyHref: null, storyTarget: "_blank", showFiles: false }, options || {});
   opts.hasStories = !!(data.storybook && data.storybook.detected);
+  opts.designOnly = data.mode === "design-only";
   const state = { query: "", filter: "all", mode: (data.theme && data.theme.defaultMode) || null };
   const c = data.counts || {};
   const total = c.penpot || 0;
@@ -164,7 +195,11 @@ export function renderPenpotSync(root, data, options) {
   wrap.append(el("header", { class: "sync__head" }, [
     el("div", { class: "sync__headrow" }, [el("p", { class: "sync__eyebrow", text: files || "Penpot" }), modeSwitch]),
     el("h1", { class: "sync__title", text: data.title || "Penpot sync" }),
-    el("p", { class: "sync__intro" }, [
+    opts.designOnly ? el("p", { class: "sync__intro" }, [
+      "Every component in the Penpot library. No code was analysed — there is nothing built to compare against yet — so this is the design-side inventory: what exists, how it varies, and the shape each component would take in code. ",
+      data.generatedAt ? `Generated ${data.generatedAt}. ` : "",
+      "Run it again with a code repository to see what has been built.",
+    ]) : el("p", { class: "sync__intro" }, [
       "Every component in the Penpot library next to its counterpart in code. ",
       data.generatedAt ? `Generated ${data.generatedAt}` : "",
       data.sources && data.sources.code ? ` from ` : "",
@@ -181,7 +216,15 @@ export function renderPenpotSync(root, data, options) {
     el("span", { class: "sync-stat__label", text: label }),
     el("span", { class: "sync-stat__hint", text: hint }),
   ]);
-  wrap.append(el("section", { class: "sync-stats", "aria-label": "Summary" }, [
+  if (opts.designOnly) wrap.append(el("section", { class: "sync-stats", "aria-label": "Summary" }, [
+    stat("info", c.rows, "Components to build", `what the ${total} Penpot components come to in code`),
+    stat("", total, "Penpot components", `on ${c.pages || 0} page${c.pages === 1 ? "" : "s"}`),
+    stat("", c.variantGroups, "Variant groups", `${c.combinations || 0} designed combinations`),
+    stat("", c.families, "Families by name", c.families ? `${c.familyMembers} components that are ${c.families} in code` : "components named by path, folded into one"),
+    stat("drift", c.hints, "Naming hints", "worth settling before the first line of code"),
+    stat("planned", (c.planned || 0) + (c.penpotOnly || 0), "Decisions recorded", `${c.planned || 0} planned · ${c.penpotOnly || 0} design-only`),
+  ]));
+  else wrap.append(el("section", { class: "sync-stats", "aria-label": "Summary" }, [
     stat("both", c.both, "In Penpot and code", `of ${total} Penpot components${c.grouped ? ` (${c.grouped} in groups)` : ""}`),
     stat("missing", c.missing, "Missing in code", "designed, no counterpart found, no decision recorded"),
     stat("planned", c.planned, "Planned for code", "design-only for now, code still to be written"),
@@ -189,7 +232,7 @@ export function renderPenpotSync(root, data, options) {
     stat("drift", (c.drift || 0) + (c.variantDiff || 0), "Drift", `${c.drift || 0} structural · ${c.variantDiff || 0} with different variants`),
     stat("code", c.codeOnly, "Code only", "in code, not designed in Penpot"),
   ]));
-  wrap.append(el("div", { class: "sync-coverage" }, [
+  if (!opts.designOnly) wrap.append(el("div", { class: "sync-coverage" }, [
     el("div", { class: "sync-coverage__bar", role: "img", "aria-label": `${total ? Math.round(((c.both || 0) / total) * 100) : 0}% of Penpot components exist in code` }, [
       el("span", { class: "sync-coverage__both", style: `width:${pct(c.both || 0)}` }),
       el("span", { class: "sync-coverage__penpot", style: `width:${pct(c.penpotOnly || 0)}` }),
@@ -204,11 +247,12 @@ export function renderPenpotSync(root, data, options) {
   const body = el("div", { class: "sync__body" });
   const search = el("input", { class: "sync-search__input", type: "search", id: "sync-search", placeholder: "Filter by component or variant", autocomplete: "off",
     oninput: (e) => { state.query = e.target.value.trim().toLowerCase(); draw(); } });
-  const seg = el("div", { class: "sync-seg", role: "group", "aria-label": "Show" }, FILTERS
+  const seg = el("div", { class: "sync-seg", role: "group", "aria-label": "Show" }, (opts.designOnly ? DESIGN_FILTERS : FILTERS)
+    .filter((f) => f.id !== "families" || (c.families || 0) + (c.grouped || 0) > 0)
     .filter((f) => f.id !== "code" || (data.codeOnly || []).length)
     .map((f) => el("button", { type: "button", class: "sync-seg__btn", "aria-pressed": String(f.id === state.filter), "data-filter": f.id, text: f.label,
       onclick: () => { state.filter = f.id; seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === f.id))); draw(); } })));
-  wrap.append(el("div", { class: "sync-toolbar" }, [
+  wrap.append(el("div", { class: `sync-toolbar${opts.designOnly ? " sync-toolbar--spaced" : ""}` }, [
     el("div", { class: "sync-search" }, [el("label", { class: "sync-visually-hidden", for: "sync-search", text: "Filter components" }), search]),
     seg, count,
   ]));
@@ -226,7 +270,7 @@ export function renderPenpotSync(root, data, options) {
       body.append(el("section", { class: "sync-section" }, [
         el("div", { class: "sync-section__head" }, [
           el("h2", { class: "sync-section__title", text: s.title }),
-          el("span", { class: "sync-section__count", text: `${inCode} of ${(s.rows || []).length} in code` }),
+          el("span", { class: "sync-section__count", text: opts.designOnly ? `${(s.rows || []).length} to build` : `${inCode} of ${(s.rows || []).length} in code` }),
           el("span", { class: "sync-section__link" }, penpotLink(s.url, "Open page in Penpot")),
         ]),
         table(rows, opts),
@@ -250,6 +294,7 @@ export function renderPenpotSync(root, data, options) {
 
   const notes = [];
   if ((data.unknown || []).length) notes.push(`${data.unknown.length} mapping(s) point at Penpot components that no longer exist: ${data.unknown.slice(0, 8).join(", ")}${data.unknown.length > 8 ? "…" : ""}.`);
+  if (opts.designOnly) notes.push("“Shape in code” is read from the variant axes: yes/no axes become booleans, interaction states become CSS states, the rest become enumerated props. It is a starting point for the conversation with engineering, not a spec.");
   if (data.heuristic) notes.push("Code components and their variants were found by static analysis: treat variant differences as leads to confirm, not as facts.");
   notes.push("Penpot links open the board in the workspace and need access to the file's team.");
   wrap.append(el("p", { class: "sync-foot", text: notes.join(" ") }));

@@ -39,7 +39,8 @@
       "give me an inventory of our components across Penpot and the repo",
       "what's in Storybook that isn't in the Penpot library?",
       "how much of the design system is implemented in code?",
-      "¿qué componentes están en Penpot y aún no están en código?"
+      "¿qué componentes están en Penpot y aún no están en código?",
+      "there's no code yet — what would we have to build from this Penpot library?"
     ],
     "should_not": [
       "does the Button in our repo match this Penpot component?",

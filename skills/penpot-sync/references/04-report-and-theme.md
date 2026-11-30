@@ -25,6 +25,10 @@ Put the story where the other stories live (`code-inventory.json` → `storybook
 own `penpot-sync/` folder, and check the Storybook `stories` glob in `.storybook/main.*` covers it.
 
 ## What the page shows
+In design-only mode the counters describe the library (components to build, Penpot components, variant
+groups, families, naming hints, decisions), the filters are All / Variant groups / Single / Families /
+With hints, and the last column is the shape in code. Otherwise:
+
 Header (file names, title, how it was generated) · six counters and a coverage bar · a sticky toolbar
 (search by component or variant value; filters: All / In both / Drift / To build / Penpot only / Code
 only / With notes) · one table per Penpot page (component + link to its board, variants as chips,
@@ -44,7 +48,11 @@ these roles:
 | `radius-sm` · `radius-md` · `radius-lg` | code · inputs and filters · cards |
 | fonts `body` · `display` · `mono` | text · title and counters · code |
 
-The `-subtle` backgrounds are derived (`color-mix`) when the system has no token for them.
+Only four roles are essential: `bg-canvas`, `bg-surface`, `text-primary`, `text-accent`. The others
+are **derived** from them (`color-mix`) unless the theme maps them — muted and sunken backgrounds,
+secondary and tertiary text, borders and the `-subtle` tints — so a small token set still gives a
+coherent page in every mode. Feedback roles with no token keep a neutral fallback, and the build picks
+the dark or light set of that fallback from the mode's surface.
 
 ### `penpot-sync.theme.json`
 ```json
@@ -66,10 +74,15 @@ The `-subtle` backgrounds are derived (`color-mix`) when the system has no token
    a Tailwind theme). Use `{ "var": … }` for every role, in a single mode. The report then follows
    the project's own theme switch and stays correct when tokens change. Preferred in Storybook.
 2. **From Penpot.** Run `scripts/exportSyncTheme.js` in the file that holds the tokens (the file whose
-   token source is the Foundations library also works). It returns the tokens — resolved per mode by
-   following each reference inside that mode's sets — and a `suggested` mapping made by name
-   heuristics. Review every role against the token list; the heuristic is a starting point. Required
-   for the standalone HTML, which cannot see the project's stylesheet.
+   token source is the Foundations library also works). It finds the system's **modes** — from the
+   token *themes* (the group named like a mode axis: Mode, Theme, Scheme…), or failing that from set
+   names such as `mode/dark` — and resolves every colour, radius and font family inside each mode's
+   own sets, following references and evaluating simple math (`{radius.base} * 3`). It returns those
+   tokens and a `suggested` mapping made by name heuristics. Review every role against the token list;
+   the heuristic is a starting point (it reads `bg.primary / secondary / tertiary` as canvas / surface
+   / muted, which is not always what a system means). Required for the standalone HTML, which cannot
+   see the project's stylesheet. A file that carries several token systems side by side needs
+   `SET_FILTER`; other theme groups (a brand axis) are reported and not applied.
 
 ### Rules for the mapping
 - **Semantic tokens first.** `color.bg.surface`, not `color.gray.50`: a semantic token is the one that
@@ -79,6 +92,10 @@ The `-subtle` backgrounds are derived (`color-mix`) when the system has no token
   "close enough" brand colour, and do not recall a brand's colours from memory.
 - **Feedback roles need feedback tokens.** If the system has no success / warning / error colour, leave
   those roles on the fallback rather than borrowing the brand accent — status must stay readable.
+- **A mode can need a different mapping.** The same role may take different tokens per mode: a
+  system's light surface can be too dark for body text, or its accent unreadable on white. Re-assign
+  tokens for that mode (never invent a value) and keep a `review` list in the theme file saying what
+  you changed and why — it is part of what you report to the user.
 - **Contrast is checked.** `build-sync.mjs` computes the ratio of each text role on `bg-surface` /
   `bg-canvas` and reports anything under 4.5:1 (`theme.contrastWarnings`; literal colours only). Fix
   it by choosing a stronger token for that role — the design system's own tertiary text may simply be

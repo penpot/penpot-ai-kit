@@ -1,6 +1,6 @@
 ---
 name: penpot-sync
-description: "Inventory which components exist in Penpot, which exist in code, and where the two differ: reads the components of one or more Penpot files, scans a code repository (and its Storybook, when there is one), matches them by name, and writes a browsable inventory — a self-contained HTML file, or a Storybook story when the project uses Storybook — styled with the design system's own tokens. Covers the whole library at once; for a deep check of ONE component against its code use penpot-design-to-code-review. Triggers: 'which components are designed but not built', 'what is in code but not in Penpot', 'component inventory', 'sync status of our design system', 'Penpot vs Storybook coverage', 'component coverage report', 'qué componentes faltan en código', 'inventario de componentes'."
+description: "Inventory which components exist in Penpot, which exist in code, and where the two differ: reads the components of one or more Penpot files, scans a code repository (and its Storybook, when there is one), matches them by name, and writes a browsable inventory — a self-contained HTML file, or a Storybook story when the project uses Storybook — styled with the design system's own tokens. Covers the whole library at once; for a deep check of ONE component against its code use penpot-design-to-code-review. Triggers: 'which components are designed but not built', 'what is in code but not in Penpot', 'component inventory', 'sync status of our design system', 'Penpot vs Storybook coverage', 'component coverage report', 'qué componentes faltan en código', 'inventario de componentes'. Also works with no code at all: a design-only inventory of what there is to build."
 disable-model-invocation: false
 version: 0.1.0
 audiences: [design-system, design-engineer, product-designer]
@@ -21,6 +21,11 @@ engineer who keeps the library and the codebase honest with each other**. The sk
 components of one or more Penpot files, scans a code repository, matches the two inventories, and
 writes a page people can browse: a self-contained HTML file, or a story inside the project's own
 Storybook when it has one. The page is styled with the design system it describes.
+
+**When there is no code yet** the skill still runs, in *design-only* mode: it inventories the Penpot
+side alone and shows, per component, the shape it would take in code (props read from its variant
+axes), plus the naming loose ends worth settling before anyone builds. It never creates code to have
+something to compare against.
 
 Nothing is changed in Penpot. The only writes are local files, in the folder the user approves.
 
@@ -54,7 +59,8 @@ The Node tools live next to this file in `tools/` and need no install (Node ≥ 
    to the inventory. For several files, either the user opens each one in turn, or — only if they ask
    for it — navigate with `penpotMgmt`. With more than one Penpot server connected, ask which.
 2. **Code side** — the repository root and the folders that are design-system code (`src/components`,
-   a `packages/ui`…). Without a scope, pages and app shells are scanned too.
+   a `packages/ui`…). Without a scope, pages and app shells are scanned too. **No repository at all →
+   design-only mode:** say so, skip Phase 2, and do not scaffold code to fill the gap.
 3. **Output** — look for Storybook (`.storybook/`, `@storybook/*` in `package.json`, `*.stories.*`).
    Present → propose a **story** inside it; absent → propose an **HTML file**. The user can always ask
    for the HTML. Agree the output folder (default: `penpot-sync/` at the repo root; in Storybook, a
@@ -67,7 +73,7 @@ file (`references/01-penpot-inventory.md`). Save each result verbatim as
 `penpot-components.<file-slug>.json` in the output folder. A variant group is one entry with its
 axes and values; every entry carries the board to link to.
 
-**Phase 2 — Code inventory.** From the repo:
+**Phase 2 — Code inventory** (skipped in design-only mode). From the repo:
 `node <skill>/tools/scan-code.mjs --root <repo> [--include <dir>]… [--storybook-index <url|file>] --out <folder>/code-inventory.json`
 (`references/02-code-inventory.md`). Pass Storybook's own `index.json` when it is reachable — it gives
 the real story ids. Then **read the result**: it is static analysis. Spot-check a few components
@@ -86,7 +92,9 @@ colour, and never take a brand colour from memory.
 `node <skill>/tools/build-sync.mjs --penpot <manifest>… --code <code-inventory.json> --config <repo>/penpot-sync.config.json --theme <theme.json> (--out-html <file> | --out-storybook <dir>) [--storybook-url <url>]`
 (`references/03-matching-and-status.md`). It prints a summary: counts, and everything that needs a
 person — `missing`, `ambiguous`, `unknownMappings`, `variantDiffs`, `codeOnlyWithoutNote`, and the
-theme's `contrastWarnings`.
+theme's `contrastWarnings`. **Design-only mode:** leave `--code` out. The summary then carries
+`design` instead — the families it folded (components named by path that are one component in code),
+the naming style, and the hints per component (default axis names, single-value axes, mixed naming).
 
 ✋ **Decisions checkpoint.** Show the counts and walk the user through that list:
 - *missing* — is it planned (code still to be written), design-only on purpose (why?), or does it
@@ -95,6 +103,9 @@ theme's `contrastWarnings`.
 - *variant differences* — real drift, or the tool's reading? Structural differences go in `drift`
   with a sentence that says what differs.
 - *contrast warnings* — choose another token for that role.
+- *design-only mode* — there are no matches to confirm; walk through the families and the hints
+  instead, and record what is already decided (`planned`, `penpotOnly`). Point out anything the tool
+  cannot see but you can: a misspelt variant value, two axes that say the same thing.
 Write the answers to `penpot-sync.config.json` and run the build again. Repeat until nothing in the
 list is unexplained — or the user says the remaining items stay open, in which case the report shows
 them as they are.
@@ -119,13 +130,16 @@ nor a recorded decision — suitable for CI. Then the structured report (AGENTS.
    pressed, focus) are CSS in code and are never reported as missing props.
 5. **Many Penpot components can be one code component** — icons, flags, logos. Group them
    (`config.groups`, or automatically from 8 siblings up) instead of reporting 40 "missing" rows.
-6. **Code-only is not an error.** Helpers and compositions live only in code; list them with what they
+6. **No code is a valid answer.** With nothing built, report the design inventory and the shape each
+   component implies; do not create components, stories or stubs so that there is "something to
+   compare". "Shape in code" is a reading of the variants, offered as a starting point — not a spec.
+7. **Code-only is not an error.** Helpers and compositions live only in code; list them with what they
    are. Keep app pages and providers out with a code scope.
-7. **The report is styled by the system it describes:** tokens mapped to roles, fonts by family name
+8. **The report is styled by the system it describes:** tokens mapped to roles, fonts by family name
    with a system fallback, no remote requests. AA contrast on every text/surface pair it uses.
-8. **Say what was not checked.** Scope caps, files that were not open, stories without a readable
+9. **Say what was not checked.** Scope caps, files that were not open, stories without a readable
    mapping, a renderer with no ready story template — all of it goes in the final message.
-9. **The report can leak structure.** It contains team and file ids, board links and source paths.
+10. **The report can leak structure.** It contains team and file ids, board links and source paths.
    Publishing it outside the team is the user's call — do not put it on a public host yourself.
 
 More excuses and countermeasures: `references/05-anti-rationalization.md`.
@@ -135,6 +149,7 @@ More excuses and countermeasures: `references/05-anti-rationalization.md`.
 |--------|-------|------------|
 | Penpot + code | designed and built | a match (rule 2) |
 | Missing in code | designed, no counterpart found, no decision | nothing matched |
+| To build | the same, when no code was analysed (design-only mode) | no `--code` |
 | Planned for code | designed, code still to be written | `config.planned`, or a Penpot annotation that says so |
 | Penpot only | design-only on purpose | `config.penpotOnly`, with the reason |
 | Code only | built, not designed | an unmatched code component in scope |

@@ -15,5 +15,7 @@
 | "The tertiary text is a bit light, but it is the system's token." | The report's labels must be readable; the build measured it. | Map a stronger token to that role and tell the user why. |
 | "I'll drop the story straight into `src/stories/`." | Writing into someone's Storybook is a change to their repo. | Agree the folder at the Phase 0 checkpoint; never overwrite an existing story silently. |
 | "I'll upload the HTML somewhere so they can share it." | It carries team ids, board links and source paths. | Leave the file locally; publishing is the user's call. |
+| "There's no code yet, so I'll scaffold a few components to compare against." | Nobody asked for code, and stubs would show as "built". | Design-only mode: inventory the Penpot side and report the shape each component implies. |
+| "With no code there is nothing to report." | The design inventory, its families and naming loose ends are exactly what a team needs before building. | Run without `--code` and walk the user through the hints. |
 | "The other Penpot file is not open — I'll skip it." | A partial inventory presented as whole is wrong. | Ask the user to open it (or to authorise navigation); otherwise state the scope in the report. |
 | "Same config as last time, nothing to show." | Components get added, renamed and deleted on both sides. | On a refresh, diff against the previous data file and report what changed. |

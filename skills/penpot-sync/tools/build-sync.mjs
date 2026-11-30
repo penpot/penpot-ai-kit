@@ -3,7 +3,7 @@
  * build-sync.mjs — match the Penpot inventory with the code inventory and write the report.
  *
  *   node build-sync.mjs --penpot <manifest.json> [--penpot <another.json>]...
- *                       --code <code-inventory.json>
+ *                       [--code <code-inventory.json>]      (omit it when there is no code yet: design-only inventory)
  *                       [--config penpot-sync.config.json] [--theme penpot-sync.theme.json]
  *                       [--out-html <file.html>] [--out-storybook <dir> [--renderer react|html|vue3|svelte|web-components]]
  *                       [--data-out <file.json>] [--storybook-url <url>] [--title "Penpot sync"]
@@ -38,9 +38,11 @@ const fail = (msg) => { console.error(`build-sync: ${msg}`); process.exit(1); };
 
 const manifestPaths = many("--penpot");
 if (!manifestPaths.length) fail("at least one --penpot <manifest.json> is required");
-if (!one("--code")) fail("--code <code-inventory.json> is required");
 const manifests = manifestPaths.map(readJSON);
-const code = readJSON(one("--code"));
+// No --code: there is no code yet. The report becomes the DESIGN-ONLY inventory — what exists in Penpot
+// and the shape each component would take in code — instead of a comparison against nothing.
+const designOnly = !one("--code");
+const code = designOnly ? { components: [], stories: [], storybook: { detected: false }, scope: [], root: null, heuristic: false, notes: [] } : readJSON(one("--code"));
 const configPath = one("--config");
 const config = configPath && existsSync(resolve(configPath)) ? readJSON(configPath) : {};
 const themePath = one("--theme");
@@ -59,6 +61,8 @@ const cfg = {
   codeScope: config.codeScope || [],          // path fragments: only these count as design-system code
   variantAliases: config.variantAliases || {},// { "Small": "sm" } — value names that mean the same thing
   autoGroupMin: config.autoGroupMin ?? 8,
+  families: config.families || {},            // { "input": { axes: ["type", "state"] } } — path-named siblings that are one component
+  familyMin: config.familyMin ?? 4,
 };
 
 // ---- normalization -----------------------------------------------------------------------------------
@@ -185,10 +189,46 @@ function variantDiff(penpotVariants, comp) {
   return out;
 }
 
+// ---- design-side reading: naming hints and the shape a component would take in code -------------------
+const pascalCase = (s) => String(s).replace(/(^|[^A-Za-z0-9]+)([A-Za-z0-9])/g, (_, __, c) => c.toUpperCase());
+const camelCase = (s) => pascalCase(s).replace(/^./, (c) => c.toLowerCase());
+const kebab = (s) => String(s).trim().replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+const BOOL_WORDS = new Set(["yes", "no", "true", "false", "on", "off"]);
+const STATE_WORDS = new Set([...INTERACTION, "focused", "disabled", "selected", "checked", "highlighted", "error", "loading", "readonly", "open", "filled", "empty"]);
+const styleOf = (name) => { const leaf = lastSegment(name); return /^[A-Z][A-Za-z0-9]*$/.test(leaf) ? "PascalCase" : /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(leaf) ? "lower-kebab" : "other"; };
+function suggestShape(name, variants) {
+  const props = [], cssStates = [];
+  for (const [axis, values] of Object.entries(variants || {})) {
+    const keys = values.map((v) => norm(v));
+    const generic = /^property\s*\d+$/i.test(axis);
+    if (keys.length && keys.every((k) => BOOL_WORDS.has(k))) { props.push({ name: generic ? "(name this prop)" : camelCase(axis), type: "boolean" }); continue; }
+    if (keys.every((k) => STATE_WORDS.has(k)) && keys.some((k) => INTERACTION.has(k))) {      // a state axis
+      for (const v of values) { const k = norm(v); if (INTERACTION.has(k)) { if (!["default", "normal", "rest", "idle"].includes(k)) cssStates.push(kebab(v)); } else props.push({ name: camelCase(v), type: "boolean" }); }
+      continue;
+    }
+    props.push({ name: generic ? "(name this prop)" : camelCase(axis), type: "enum", values: values.map(kebab) });
+  }
+  return { name: pascalCase(lastSegment(name)), props, cssStates: [...new Set(cssStates)] };
+}
+function designHints(name, variants, majorityStyle) {
+  const hints = [];
+  for (const [axis, values] of Object.entries(variants || {})) {
+    if (/^property\s*\d+$/i.test(axis)) hints.push(`axis “${axis}” still has Penpot's default name`);
+    if (values.length === 1) hints.push(`axis “${axis}” has a single value (${values[0]})`);
+  }
+  const st = styleOf(name);
+  if (majorityStyle && st !== majorityStyle && st !== "other") hints.push(`named in ${st} while most components use ${majorityStyle}`);
+  return hints;
+}
+
 // ---- rows ---------------------------------------------------------------------------------------------
 const sections = [], unknownMappings = new Set([...storiesByPenpot.keys()]);
 const allPenpotNames = new Set();
 const multiFile = manifests.length > 1;
+const styleTally = {};
+for (const m of manifests) for (const pg of m.pages || []) for (const c of pg.components || []) { const st = styleOf(firstSegment(c.name) === c.name ? c.name : firstSegment(c.name)); styleTally[st] = (styleTally[st] || 0) + 1; }
+const majorityStyle = (Object.entries(styleTally).filter(([k]) => k !== "other").sort((a, b) => b[1] - a[1])[0] || [null])[0];
+const familiesFound = [];
 for (const manifest of manifests) {
   for (const page of manifest.pages || []) {
     if (matchesAny(page.page, cfg.ignorePenpot)) continue;
@@ -208,8 +248,28 @@ for (const manifest of manifests) {
       for (const m of members) groupOf.set(m.name, { prefix, comp, explicit: explicit || {}, members });
     }
 
+    // families: siblings named by PATH ("input / email / hover") that are really one component with
+    // props. Folded into one row whose axes are read from the path segments.
+    const familyOf = new Map();
+    for (const [prefix, members] of prefixes) {
+      if (members.some((m) => groupOf.has(m.name))) continue;
+      const depth = members[0].name.split("/").length;
+      if (members.length < cfg.familyMin && !cfg.families[prefix]) continue;
+      if (depth < 2 || !members.every((m) => m.name.split("/").length === depth)) continue;
+      const axes = [];
+      for (let i = 1; i < depth; i++) {
+        const values = [...new Set(members.map((m) => m.name.split("/")[i].trim()))];
+        const declared = (cfg.families[prefix] && cfg.families[prefix].axes) || [];
+        const guess = values.every((v) => STATE_WORDS.has(norm(v))) ? "state" : (i === 1 ? "type" : `variant ${i}`);
+        axes.push([declared[i - 1] || guess, values]);
+      }
+      const fam = { prefix, members, variants: Object.fromEntries(axes) };
+      for (const m of members) familyOf.set(m.name, fam);
+    }
+
     const rows = [];
     const doneGroups = new Set();
+    const doneFamilies = new Set();
     for (const c of comps) {
       const g = groupOf.get(c.name);
       if (g) {
@@ -230,6 +290,33 @@ for (const manifest of manifests) {
           note: cfg.drift[groupName] || cfg.penpotOnly[groupName] || cfg.planned[groupName] || cfg.notes[groupName] || (absent.length ? `Not found in the code's “${prop}” values: ${absent.slice(0, 12).join(", ")}${absent.length > 12 ? "…" : ""}` : null),
           code: g.comp ? [{ name: g.comp.name, file: g.comp.file, line: g.comp.line }] : [],
           stories: groupStories.slice(0, 3).map((s) => storyRef(s, g.comp ? g.comp.name : g.prefix)),
+        });
+        continue;
+      }
+      const fam = familyOf.get(c.name);
+      if (fam) {
+        if (doneFamilies.has(fam.prefix)) continue;
+        doneFamilies.add(fam.prefix);
+        fam.members.forEach((m) => unknownMappings.delete(m.name));
+        const foundFam = findCode(fam.prefix);
+        foundFam.comps.forEach((x) => matchedCode.add(x));
+        const famStories = [...new Set(foundFam.comps.flatMap((x) => storiesByComponent.get(x.name) || []))];
+        famStories.forEach((st) => usedStories.add(st.id));
+        const famBoth = foundFam.comps.length > 0;
+        const famDiff = famBoth ? variantDiff(fam.variants, foundFam.comps[0]) : { codeVariants: {}, missingVariants: {}, notes: [] };
+        const famHasDiff = Object.keys(famDiff.codeVariants).length + Object.keys(famDiff.missingVariants).length > 0;
+        familiesFound.push({ name: fam.prefix, members: fam.members.length });
+        rows.push({
+          name: fam.prefix, kind: "family", count: fam.members.length, url: penpotUrl(manifest, page.pageId, fam.members[0].boardId),
+          variants: fam.variants, derivedVariants: true,
+          codeVariants: famHasDiff ? famDiff.codeVariants : {}, missingVariants: famHasDiff ? famDiff.missingVariants : {},
+          status: famBoth ? "both" : cfg.penpotOnly[fam.prefix] ? "penpot" : cfg.planned[fam.prefix] ? "planned" : "missing",
+          drift: famBoth && !!cfg.drift[fam.prefix], variantDiff: famBoth && famHasDiff,
+          note: cfg.drift[fam.prefix] || cfg.penpotOnly[fam.prefix] || cfg.planned[fam.prefix] || cfg.notes[fam.prefix] || null,
+          hints: [`${fam.members.length} separate components named by path — one component in code; in Penpot they could be a single variant group`, ...designHints(fam.prefix, fam.variants, majorityStyle)],
+          suggested: suggestShape(fam.prefix, fam.variants),
+          code: foundFam.comps.map((x) => ({ name: x.name, file: x.file, line: x.line })),
+          stories: famStories.map((st) => storyRef(st, fam.prefix)),
         });
         continue;
       }
@@ -255,6 +342,9 @@ for (const manifest of manifests) {
         codeVariants: hasDiff ? diff.codeVariants : {}, missingVariants: hasDiff ? diff.missingVariants : {},
         status, drift: isBoth && !!cfg.drift[c.name], variantDiff: isBoth && hasDiff, note: note || null,
         matchedBy: mapped.length ? "story" : found.how,
+        cells: c.cells || null,
+        hints: designHints(c.name, c.variants, majorityStyle),
+        suggested: suggestShape(c.name, c.variants),
         code: comps2.map((x) => ({ name: x.name, file: x.file, line: x.line })),
         stories: rowStories.map((s) => storyRef(s, c.name)),
       });
@@ -300,13 +390,17 @@ codeOnly.sort((a, b) => a.name.localeCompare(b.name));
 
 // ---- counts -------------------------------------------------------------------------------------------
 const all = sections.flatMap((s) => s.rows);
-const weight = (r) => (r.kind === "group" ? r.count : 1);
+const weight = (r) => (r.kind === "group" || r.kind === "family" ? r.count : 1);
 const sum = (pred) => all.filter(pred).reduce((n, r) => n + weight(r), 0);
 const counts = {
   penpot: sum(() => true), both: sum((r) => r.status === "both"), penpotOnly: sum((r) => r.status === "penpot"),
   planned: sum((r) => r.status === "planned"), missing: sum((r) => r.status === "missing"),
   drift: all.filter((r) => r.drift).length, variantDiff: all.filter((r) => r.variantDiff && !r.drift).length,
   codeOnly: codeOnly.length, grouped: all.filter((r) => r.kind === "group").reduce((n, r) => n + r.count, 0), rows: all.length,
+  variantGroups: all.filter((r) => r.kind === "component" && r.variants).length,
+  combinations: all.reduce((n, r) => n + (r.kind === "component" && r.variants ? (r.cells || Object.values(r.variants).reduce((x, v) => x * v.length, 1)) : 0), 0),
+  families: all.filter((r) => r.kind === "family").length, familyMembers: all.filter((r) => r.kind === "family").reduce((n, r) => n + r.count, 0),
+  pages: sections.length, hints: all.reduce((n, r) => n + (r.hints || []).length, 0),
 };
 
 // ---- theme --------------------------------------------------------------------------------------------
@@ -315,6 +409,8 @@ const ROLES = ["bg-canvas", "bg-surface", "bg-muted", "bg-sunken", "bg-selected"
 const cssValue = (v) => (v && typeof v === "object" ? (v.var ? `var(${v.var})` : v.value) : v);
 const px = (role, v) => (/^radius/.test(role) && /^\d+(\.\d+)?$/.test(String(v)) ? `${v}px` : v);
 const safeCss = (v) => (typeof v === "string" && /^[#\w\s.,%()\-/"']+$/.test(v) ? v : null);
+const hex = (v) => { const m = String(v || "").trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (!m) return null; const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1]; return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); };
+const lum = (rgb) => { const [r, g, b] = rgb.map((u) => (u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 function themeCss(selectorFor) {
   if (!theme) return { css: "", modes: [], defaultMode: null, unmapped: ROLES.slice() };
   const modes = Object.keys(theme.modes || {});
@@ -323,7 +419,15 @@ function themeCss(selectorFor) {
     const lines = [];
     for (const role of ROLES) {
       const v = safeCss(String(px(role, cssValue((theme.modes[mode] || {})[role]) ?? "")));
-      if (v) lines.push(`  --sync-${role}: ${v};`); else if (i === 0 && !/subtle$|radius-full/.test(role)) unmapped.add(role);
+      if (v) lines.push(`  --sync-${role}: ${v};`); else if (i === 0 && !/subtle$|radius-full|^bg-(muted|sunken|selected)$|^text-(secondary|tertiary)$|^border-/.test(role)) unmapped.add(role);
+    }
+    // Feedback roles the system has no token for keep a NEUTRAL fallback — on a dark surface the light
+    // fallbacks would be unreadable, so the dark set of the same neutral values is used instead.
+    const surface = hex(cssValue((theme.modes[mode] || {})["bg-surface"]) || cssValue((theme.modes[mode] || {})["bg-canvas"]));
+    if (surface && lum(surface) < 0.2) for (const [role, v] of Object.entries({ success: "#6FD39B", warning: "#F2C063", error: "#FF9A8F", info: "#8AB4FF" })) {
+      if (!cssValue((theme.modes[mode] || {})[role])) lines.push(`  --sync-${role}: ${v};`);
+    } else if (surface && i > 0) for (const [role, v] of Object.entries({ success: "#18794E", warning: "#8F5A00", error: "#B42318", info: "#1F5FBF" })) {
+      if (!cssValue((theme.modes[mode] || {})[role])) lines.push(`  --sync-${role}: ${v};`);
     }
     if (i === 0) for (const [k, f] of Object.entries(theme.fonts || {})) {
       const v = cssValue(f); if (!v) continue;
@@ -337,8 +441,6 @@ function themeCss(selectorFor) {
 const themed = themeCss((mode, first) => (first ? `.sync, .sync[data-sync-mode="${mode}"]` : `.sync[data-sync-mode="${mode}"]`));
 
 // contrast of the pairs the report relies on (literal colours only; var() references cannot be checked here)
-const hex = (v) => { const m = String(v || "").trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (!m) return null; const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1]; return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); };
-const lum = (rgb) => { const [r, g, b] = rgb.map((u) => (u <= 0.04045 ? u / 12.92 : ((u + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const x = hex(a), y = hex(b); if (!x || !y) return null; const l1 = lum(x), l2 = lum(y); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
 const contrastWarnings = [];
 if (theme) for (const [mode, roles] of Object.entries(theme.modes || {})) {
@@ -356,10 +458,11 @@ const dataOut = one("--data-out") || (outSb ? join(outSb, "penpot-sync.data.json
 const relTo = (p) => (p ? relative(process.cwd(), resolve(p)).split("\\").join("/") : null);
 const data = {
   schema: "penpot-sync/report@1",
+  mode: designOnly ? "design-only" : "sync",
   title: one("--title") || config.title || "Penpot sync",
   generatedAt: new Date().toISOString().slice(0, 10),
   files: manifests.map((m) => ({ name: m.file, fileId: m.fileId, exportedAt: m.exportedAt, penpotVersion: m.penpotVersion || null })),
-  sources: { code: code.scope && code.scope.join(", ") !== "." ? code.scope.join(", ") : relTo(code.root) || ".", config: configPath ? relTo(configPath) : "penpot-sync.config.json" },
+  sources: { code: designOnly ? null : code.scope && code.scope.join(", ") !== "." ? code.scope.join(", ") : relTo(code.root) || ".", config: configPath ? relTo(configPath) : "penpot-sync.config.json" },
   storybook: { detected: hasStories, url: sbUrl || null, renderer: (code.storybook && code.storybook.renderer) || null },
   theme: { modes: themed.modes, defaultMode: themed.defaultMode, unmapped: themed.unmapped, source: (theme && theme.source) || null },
   counts, sections, codeOnly,
@@ -421,9 +524,10 @@ if (outSb) {
 
 // ---- summary ------------------------------------------------------------------------------------------
 const summary = {
-  counts, written, changes,
+  mode: data.mode, counts, written, changes,
+  design: { families: familiesFound, namingStyle: majorityStyle, hints: all.filter((r) => (r.hints || []).length).map((r) => ({ name: r.name, hints: r.hints })) },
   needsDecision: {
-    missing: all.filter((r) => r.status === "missing").map((r) => r.name),
+    missing: designOnly ? [] : all.filter((r) => r.status === "missing").map((r) => r.name),
     ambiguous,
     unknownMappings: data.unknown,
     variantDiffs: all.filter((r) => r.variantDiff).map((r) => (r.kind === "group" ? { name: r.name, note: r.note } : { name: r.name, missingInCode: r.missingVariants, onlyInCode: r.codeVariants })),
