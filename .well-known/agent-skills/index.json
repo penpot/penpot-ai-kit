@@ -4,7 +4,7 @@
   "skills": [
     {
       "name": "penpot-router",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "path": "skills/penpot-router/SKILL.md",
       "description": "Route any Penpot request to exactly one skill or workflow."
     },

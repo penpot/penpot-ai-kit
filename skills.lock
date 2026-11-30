@@ -1,6 +1,6 @@
 {
   "lockfileVersion": 2,
-  "integrity": "sha256-16:13ce7b60e18eff14",
+  "integrity": "sha256-16:68cdc58d9e1a8ea0",
   "note": "Per-skill hash = sha256 (16 hex) over every file in the skill dir; doctrine = shared/ + policies/ (vendored into native bundles). Regenerate with scripts/dev/update-lock.mjs; verify with --check.",
   "doctrine": {
     "shared": "sha256-16:f223cddf54c36b10",
@@ -8,8 +8,8 @@
   },
   "skills": {
     "penpot-router": {
-      "version": "0.4.0",
-      "hash": "sha256-16:21f91338e61b9bb7"
+      "version": "0.4.1",
+      "hash": "sha256-16:468c816a4c84895f"
     },
     "penpot-foundations": {
       "version": "0.3.0",

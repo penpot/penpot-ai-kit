@@ -1,7 +1,7 @@
 {
   "namespace": "app.penpot.skills",
   "name": "penpot-core-skills",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Centralized agentic design skills for Penpot and the Penpot MCP: token/library foundation, component variants, screen building (from brief and from code), slide decks (1920x1080 boards + playable flows), accessibility and token-governance audits, opt-in anti-slop direction and scoring, design-to-code review, a Penpot ↔ code component inventory, handoff documentation, DESIGN.md extraction, Figma migration, semantic renaming, and a router. Grounded in the real Penpot MCP surface (4 core tools, plus import_image in local mode).",
   "dependencies": {
     "node": ">=22.0.0"
@@ -10,7 +10,7 @@
     {
       "id": "penpot-router",
       "name": "penpot-router",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "path": "skills/penpot-router/SKILL.md",
       "mode": "suggest",
       "audiences": [
