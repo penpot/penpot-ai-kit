@@ -96,6 +96,16 @@
     },
     {
       "intent": [
+        "component inventory",
+        "which components are designed but not built",
+        "what is in code but not in penpot",
+        "penpot vs storybook coverage",
+        "sync status of the design system"
+      ],
+      "target": "skill:penpot-sync"
+    },
+    {
+      "intent": [
         "migrate from figma",
         "figma to penpot"
       ],

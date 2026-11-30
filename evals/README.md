@@ -76,6 +76,7 @@ Treat a PASS as strong signal, not proof — spot-check FAILs by hand before bla
 | `design-md-extraction` | penpot-design-md | generates DESIGN.md with parsed frontmatter, curated semantic maps, Known Gaps; read-only |
 | `document-handoff` | penpot-document-handoff | annotation kit + tokens created after approval; pin-note parity; no design mutation |
 | `build-from-code-card` | penpot-build-from-code | code → on-system Board with token bindings; component instances; sectioned build |
+| `sync-inventory` | penpot-sync | component inventory Penpot ↔ code: missing / code-only / variant leads found; no guessed matches; decisions in the config; themed HTML written; Penpot untouched |
 | `design-to-code-drift` | penpot-design-to-code-review | drift report detects untokenized values matching existing tokens; canvas not mutated |
 | `rename-layers-semantic` | penpot-rename-layers | auto-generated → semantic HTML names; plan before write; batched; no geometry touch |
 | `build-screen-direct` | penpot-build-screen | frame via createScreenFrame.js with token-bound gap/padding; sectioned; assemble + structural gate; scored critique |

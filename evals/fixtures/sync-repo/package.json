@@ -1,0 +1,1 @@
+{ "name": "sync-fixture", "private": true, "description": "Tiny code repo for the sync-inventory eval. No Storybook on purpose: the expected output is the HTML report." }

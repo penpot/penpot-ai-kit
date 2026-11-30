@@ -211,6 +211,7 @@ but only trivially-safe changes (like renaming `Rectangle 12`).
 | 🔍 `penpot-audit-accessibility` | WCAG 2.1/2.2 AA audit: contrast, tap-target sizes, heading structure, focus order — with a severity-ranked report. | *“Check this screen for accessibility problems.”* |
 | 🔍 `penpot-audit-tokens` | Design-system governance: hardcoded values, off-grid spacing, orphan/duplicate tokens, detached instances. | *“Find hardcoded colors that should be tokens.”* |
 | 🔍 `penpot-design-to-code-review` | Compares the Penpot design against the real component/Storybook and reports the **drift**, side by side. | *“Does my code match this design?”* |
+| 🔍 `penpot-sync` | Component **inventory, Penpot ↔ code**: which components are designed but not built, built but not designed, or differ in their variants — as a browsable HTML file, or a story in your Storybook, styled with your design system's tokens. | *“Which components are designed but not built yet?”* |
 | 🔍 `penpot-anti-slop` | **Opt-in** check against the generic-AI look (violet gradients, centered hero with a pill badge, three identical icon cards, emoji icons, default fonts, buzzwords…). When building, the kit asks once per file whether you want it; with *yes* it names the defaults it would reach for and picks brief-driven alternatives before styling, then scores the result 0–100 (tree probes + visual review) and loops until it's ≤ 35. On any existing design it reports the score and proposes fixes — applied only if you approve each one. | *“Does this landing look AI-generated?”* |
 | 🔍 `penpot-design-md` | Extracts a portable **DESIGN.md** spec from the file's real tokens, assets and sampled components — so humans and coding agents can reproduce the system without opening Penpot. | *“Generate a DESIGN.md for this design system.”* |
 
@@ -296,7 +297,7 @@ AGENTS.md            instructions layer
 INSTALL.md           conversational installer playbook ("Install this Penpot AI Kit")
 scripts/install/     installer helpers (install one-shot + detect-client, install-seed, write-mcp-config, install-behavior, update one-step, check-updates, lib)
 shared/              single source of truth (tool ref, gotchas, token schema, naming, state, modes, SKILL template, visual self-review, design-quality.md, report-schemas/, pipeline.schema.json, scripts/capability-probe.js)
-skills/              13 skills, each: SKILL.md + references/ (progressive disclosure) + scripts/ (execute_code templates)
+skills/              15 skills, each: SKILL.md + references/ (progressive disclosure) + scripts/ (execute_code templates)
 workflows/           7 orchestration recipes (README.md prose + pipeline.json)
 prompts/             token-aware brief templates
 templates/           MCP client configs (remote/local) + local-model calibration
