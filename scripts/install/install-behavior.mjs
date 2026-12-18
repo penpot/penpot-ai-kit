@@ -117,6 +117,171 @@ function writeFresh(file, content) {
   return file;
 }
 
+// OpenCode reads JSONC (JSON with comments and trailing commas). Parse it without a dependency, and
+// when it contains JSONC-only syntax, patch the original text so comments and formatting survive.
+function stripJsonc(text) {
+  let uncommented = "";
+  let inString = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      uncommented += ch;
+      if (ch === "\\") { uncommented += text[i + 1] ?? ""; i += 1; }
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; uncommented += ch; continue; }
+    if (ch === "/" && text[i + 1] === "/") {
+      i += 2;
+      while (i < text.length && text[i] !== "\n") i += 1;
+      if (i < text.length) uncommented += "\n";
+      continue;
+    }
+    if (ch === "/" && text[i + 1] === "*") {
+      i += 2;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
+        if (text[i] === "\n") uncommented += "\n";
+        i += 1;
+      }
+      i += 1;
+      continue;
+    }
+    uncommented += ch;
+  }
+  let cleaned = "";
+  inString = false;
+  for (let i = 0; i < uncommented.length; i += 1) {
+    const ch = uncommented[i];
+    if (inString) {
+      cleaned += ch;
+      if (ch === "\\") { cleaned += uncommented[i + 1] ?? ""; i += 1; }
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') { inString = true; cleaned += ch; continue; }
+    if (ch === ",") {
+      let j = i + 1;
+      while (j < uncommented.length && /\s/.test(uncommented[j])) j += 1;
+      if (uncommented[j] === "}" || uncommented[j] === "]") continue;
+    }
+    cleaned += ch;
+  }
+  return cleaned;
+}
+
+function parseJsonc(text) {
+  return JSON.parse(stripJsonc(text.replace(/^\uFEFF/, "")));
+}
+
+function jsoncTokens(text) {
+  const tokens = [];
+  let i = 0;
+  const skipTrivia = () => {
+    while (i < text.length) {
+      const ch = text[i];
+      if (/\s/.test(ch)) { i += 1; continue; }
+      if (ch === "/" && text[i + 1] === "/") {
+        i += 2;
+        while (i < text.length && text[i] !== "\n") i += 1;
+        continue;
+      }
+      if (ch === "/" && text[i + 1] === "*") {
+        i += 2;
+        while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) i += 1;
+        i = Math.min(text.length, i + 2);
+        continue;
+      }
+      break;
+    }
+  };
+  while (i < text.length) {
+    skipTrivia();
+    if (i >= text.length) break;
+    const start = i;
+    const ch = text[i];
+    if (ch === '"') {
+      i += 1;
+      while (i < text.length) {
+        if (text[i] === "\\") { i += 2; continue; }
+        if (text[i] === '"') { i += 1; break; }
+        i += 1;
+      }
+      tokens.push({ type: "string", start, end: i, value: JSON.parse(text.slice(start, i)) });
+    } else if ("{}[]:,".includes(ch)) {
+      i += 1;
+      tokens.push({ type: ch, start, end: i });
+    } else {
+      while (i < text.length && !/\s/.test(text[i]) && !"{}[],:/".includes(text[i])) i += 1;
+      tokens.push({ type: "primitive", start, end: i });
+    }
+  }
+  return tokens;
+}
+
+function findJsonProperty(tokens, key) {
+  let depth = 0;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (token.type === "{" || token.type === "[") depth += 1;
+    else if (token.type === "}" || token.type === "]") depth -= 1;
+    else if (depth === 1 && token.type === "string" && token.value === key) {
+      const prev = tokens[i - 1];
+      const next = tokens[i + 1];
+      if ((prev?.type === "{" || prev?.type === ",") && next?.type === ":") {
+        return { valueToken: tokens[i + 2], valueIndex: i + 2 };
+      }
+    }
+  }
+  return null;
+}
+
+function findMatchingClose(tokens, startIndex) {
+  let depth = 0;
+  for (let i = startIndex; i < tokens.length; i += 1) {
+    const type = tokens[i].type;
+    if (type === "{" || type === "[") depth += 1;
+    else if (type === "}" || type === "]") {
+      depth -= 1;
+      if (depth === 0) return tokens[i];
+    }
+  }
+  throw new Error("unterminated array");
+}
+
+function lineIndentAt(text, index) {
+  const start = text.lastIndexOf("\n", index - 1) + 1;
+  return /^[ \t]*/.exec(text.slice(start, index))?.[0] ?? "";
+}
+
+function insertRootProperties(text, rootOpen, properties) {
+  const base = lineIndentAt(text, rootOpen.start);
+  const lines = properties.map(([key, value]) => {
+    if (Array.isArray(value)) {
+      const items = value.map((item) => `${base}    ${JSON.stringify(item)},`).join("\n");
+      return `${base}  ${JSON.stringify(key)}: [\n${items}\n${base}  ],`;
+    }
+    return `${base}  ${JSON.stringify(key)}: ${JSON.stringify(value)},`;
+  }).join("\n");
+  const rest = text.slice(rootOpen.end);
+  const breakBeforeClose = /^}/.test(rest) ? `\n${base}` : "";
+  return text.slice(0, rootOpen.end) + `\n${lines}` + breakBeforeClose + rest;
+}
+
+function insertArrayItems(text, tokens, openIndex, items) {
+  const open = tokens[openIndex];
+  const close = findMatchingClose(tokens, openIndex);
+  const base = lineIndentAt(text, open.start);
+  const indent = `${base}  `;
+  let updated = text;
+  if (/\S/.test(text.slice(0, close.start).split("\n").at(-1))) {
+    updated = updated.slice(0, close.start) + `\n${base}` + updated.slice(close.start);
+  }
+  const lines = items.map((item) => `${indent}${JSON.stringify(item)},`).join("\n");
+  const rest = updated.slice(open.end);
+  const separate = rest.trim() && !/^\s*\n/.test(rest) && !/^\s*]/.test(rest) ? `\n${indent}` : "";
+  return updated.slice(0, open.end) + `\n${lines}${separate}` + rest;
+}
+
 const target = behaviorTarget(client, targetDir, scope);
 if (!target) fail(`unknown client "${client}"`);
 // For project-scoped clients (Cursor/Windsurf), the rules file lands in --target-dir. Fail cleanly and
@@ -178,14 +343,54 @@ switch (target.kind) {
   }
   case "opencode-instructions": { // OpenCode: add an `instructions` pointer in global opencode.json
     assertOutsideKit(target.file);
+    const DEFAULT_SCHEMA = "https://opencode.ai/config.json";
+    const desiredInstructions = [join(kitPath, "AGENTS.md"), join(kitPath, "skills", "penpot-router", "SKILL.md")];
+    const configText = existsSync(target.file) ? readFileSync(target.file, "utf8") : null;
     let cfg = {};
-    if (existsSync(target.file)) { try { cfg = JSON.parse(readFileSync(target.file, "utf8")); } catch (e) { fail(`opencode.json is not valid JSON: ${e.message}`); } }
-    cfg["$schema"] = cfg["$schema"] || "https://opencode.ai/config.json";
-    cfg.instructions = Array.isArray(cfg.instructions) ? cfg.instructions : [];
-    for (const w of [join(kitPath, "AGENTS.md"), join(kitPath, "skills", "penpot-router", "SKILL.md")]) {
-      if (!cfg.instructions.includes(w)) cfg.instructions.push(w);
+    let jsoncText = null;
+    if (configText !== null) {
+      try { cfg = JSON.parse(configText); }
+      catch (e) {
+        try { cfg = parseJsonc(configText); jsoncText = configText; }
+        catch (jsoncError) { fail(`opencode.json is not valid JSON or JSONC: ${jsoncError.message}`); }
+      }
     }
-    if (!dryRun) { mkdirSync(dirname(target.file), { recursive: true }); writeFileSync(target.file, JSON.stringify(cfg, null, 2) + "\n", "utf8"); }
+    if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) fail("opencode.json must contain a JSON object");
+    if (jsoncText !== null) {
+      if (cfg.instructions !== undefined && !Array.isArray(cfg.instructions)) {
+        fail("opencode.json has a non-array \"instructions\" value; make it an array or remove it and re-run");
+      }
+      let updated = jsoncText;
+      let tokens = jsoncTokens(updated);
+      let rootOpen = tokens.find((token) => token.type === "{");
+      if (!rootOpen) fail("opencode.json must contain a JSON object");
+      const schemaProp = findJsonProperty(tokens, "$schema");
+      if (schemaProp && !cfg.$schema) {
+        updated = updated.slice(0, schemaProp.valueToken.start) + JSON.stringify(DEFAULT_SCHEMA) + updated.slice(schemaProp.valueToken.end);
+      } else if (!schemaProp) {
+        updated = insertRootProperties(updated, rootOpen, [["$schema", DEFAULT_SCHEMA]]);
+      }
+      tokens = jsoncTokens(updated);
+      rootOpen = tokens.find((token) => token.type === "{");
+      const instructionsProp = findJsonProperty(tokens, "instructions");
+      if (!instructionsProp) {
+        updated = insertRootProperties(updated, rootOpen, [["instructions", desiredInstructions]]);
+      } else {
+        const open = instructionsProp.valueToken;
+        if (open?.type !== "[") fail("opencode.json has a non-array \"instructions\" value; make it an array or remove it and re-run");
+        const existing = Array.isArray(cfg.instructions) ? cfg.instructions : [];
+        const missing = desiredInstructions.filter((item) => !existing.includes(item));
+        if (missing.length) updated = insertArrayItems(updated, tokens, instructionsProp.valueIndex, missing);
+      }
+      if (!dryRun && updated !== jsoncText) { mkdirSync(dirname(target.file), { recursive: true }); writeFileSync(target.file, updated, "utf8"); }
+    } else {
+      cfg["$schema"] = cfg["$schema"] || DEFAULT_SCHEMA;
+      cfg.instructions = Array.isArray(cfg.instructions) ? cfg.instructions : [];
+      for (const w of desiredInstructions) {
+        if (!cfg.instructions.includes(w)) cfg.instructions.push(w);
+      }
+      if (!dryRun) { mkdirSync(dirname(target.file), { recursive: true }); writeFileSync(target.file, JSON.stringify(cfg, null, 2) + "\n", "utf8"); }
+    }
     touched.push(target.file);
     userAction = "Restart OpenCode. The kit's AGENTS.md + penpot-router are added to `instructions` in your global opencode.json (combined with any AGENTS.md — sidesteps the project-AGENTS shadow bug). Reference briefs with @<seed>/prompts/<name>.md.";
     break;
