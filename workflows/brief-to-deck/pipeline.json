@@ -2,7 +2,7 @@
   "$schema": "../../shared/pipeline.schema.json",
   "id": "brief-to-deck",
   "pattern": "evaluator-optimizer",
-  "description": "Generate a slide deck from a brief and iterate against two evaluators — accessibility on slides (AA with large-text thresholds, scope:deck) and deck quality (penpot-build-deck references/07-critique-framework.md + the structural gate) — until both gates pass; when the user opted in to strict anti-slop mode (prefs.antiSlop, asked once at Phase 0), a third evaluator — penpot-anti-slop diagnose — must score ≤ 35.",
+  "description": "Generate a slide deck from a brief and iterate against two evaluators — accessibility on slides (AA with large-text thresholds, scope:deck) and deck quality (penpot-build-deck references/07-critique-framework.md + the structural gate) — until both gates pass; when the user opted in to strict anti-slop mode (prefs.antiSlop, asked once at Phase 0), a third evaluator — penpot-anti-slop diagnose — must score ≤ 35. When the user opted in to trend research (shared/trends.md §0, asked at Phase 0 of the generate step), penpot-trends supplies an approved trend brief whose constraints the generator honors on every iteration.",
   "maxIterations": 3,
   "steps": [
     {
@@ -11,7 +11,8 @@
       "inputs": [
         "deckBrief",
         "designSystem",
-        "slideOutline"
+        "slideOutline",
+        "trendBrief?"
       ],
       "checkpoint": true,
       "next": "evaluate",

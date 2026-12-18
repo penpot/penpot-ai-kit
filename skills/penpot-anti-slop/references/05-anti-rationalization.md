@@ -11,4 +11,5 @@
 | "Swap Inter for something nicer, it's in the taxonomy." | The system outranks the mode. | Report `inherited`; propose a type token via `penpot-foundations`. |
 | "Delete the fake stats and put a real-sounding number." | Fabricated evidence. | Labeled placeholder or a pattern that needs no number. |
 | "Cream + italic serif is the antidote." | It is the newest default. | `shared/anti-slop.md` §4.4 — name it, replace it with a brief-driven pick. |
+| "The trend brief says it's current, so it isn't slop." | Saturated trends are where the generic look comes from. | It counts unless the user accepted it; offer the principle underneath (`shared/trends.md` §4). |
 | "Apply all three fixes in one call." | One-shot edits are unreviewable. | One fix per call, export, approve. |

@@ -1,8 +1,8 @@
 ---
 name: penpot-router
-description: "Thin dispatcher / entry point for any Penpot request. Use FIRST on any Penpot task to ensure high_level_overview ran, read the user's intent, and route to exactly one target skill or workflow (build a screen, build a slide deck, build a design system, audit accessibility, audit tokens, migrate from Figma, rename layers, code review, extract DESIGN.md, etc.). Never mutates the canvas. Triggers: 'work on this Penpot file', 'help me with Penpot', 'I want to design/build/audit/migrate in Penpot', 'where do I start', 'which skill should I use', 'route this request', ambiguous Penpot asks."
+description: "Thin dispatcher / entry point for any Penpot request. Use FIRST on any Penpot task to ensure high_level_overview ran, read the user's intent, and route to exactly one target skill or workflow (build a screen, build a slide deck, build a design system, audit accessibility, audit tokens, migrate from Figma, rename layers, code review, extract DESIGN.md, research design trends, etc.). Never mutates the canvas. Triggers: 'work on this Penpot file', 'help me with Penpot', 'I want to design/build/audit/migrate in Penpot', 'where do I start', 'which skill should I use', 'route this request', ambiguous Penpot asks."
 disable-model-invocation: false
-version: 0.4.1
+version: 0.5.0
 audiences: [design-system, product-designer, design-engineer, migration]
 mode-default: suggest
 requires:
@@ -89,6 +89,7 @@ a bootstrap over a mature system, component restructuring).
 | Which components are in Penpot, in code, or both (inventory) | `penpot-sync` |
 | Import or migrate from Figma | `penpot-migrate` |
 | Does it look AI-generated / make it less generic | `penpot-anti-slop` |
+| What is trending in design / research references before designing | `penpot-trends` |
 | Rename layers semantically | `penpot-rename-layers` |
 
 | Multi-skill intent | Target workflow |
@@ -111,7 +112,8 @@ values — proposing tokens is the target's job, behind its approval gate.
 - **Objective** — one verb-led intent ("build a settings screen", "audit contrast").
 - **Inputs** — selection, target page, referenced tokens/components, code paths, Figma URLs.
 - **Constraints** — forbidden components, mode (suggest/review/autofix), scope caps. If the user said
-  whether to avoid the generic-AI look, forward `antiSlop: on|off`; never ask it here.
+  whether to avoid the generic-AI look, forward `antiSlop: on|off`; if they said whether to research
+  current trends, forward `trends: yes|no`; never ask either here.
 - **Acceptance Criteria** — what "done" means for the target (e.g. "AA contrast ≥ 4.5:1 on body
   text", "all spacing on the 4px grid"). The router forwards them; the target verifies them.
 

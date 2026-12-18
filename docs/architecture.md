@@ -16,7 +16,7 @@ Policies       policies/* .............. modes (suggest/review/autofix), approva
 Evals          evals/* ................. golden tests that prove the workflows work
 ```
 …with `shared/` as the single source of truth (tool reference, API gotchas, token schema, naming,
-state, modes, visual self-review, report schemas, pipeline schema, capability probe) transcluded everywhere, and `prompts/` + `templates/` as the human/onboarding surface.
+state, modes, visual self-review, design quality, anti-slop and trend doctrine with their data files, report schemas, pipeline schema, capability probe) transcluded everywhere, and `prompts/` + `templates/` as the human/onboarding surface.
 
 ## Skill vs Workflow vs Agent vs MCP
 - **Skill** — a packaged, versionable capability. Answers *"how is this task done well?"*
@@ -33,12 +33,15 @@ design system. This kit supplies the missing layers — instructions, governance
 policies, evals — on top of Penpot's open data + MCP.
 
 ## Mandatory skill set (and why)
-Fifteen skills (fourteen canonical + the router utility) cover the four audiences (DS teams, product designers,
+Sixteen skills (fifteen canonical + the router utility) cover the four audiences (DS teams, product designers,
 design engineers, migrating teams): `penpot-router`, `penpot-foundations`, `penpot-component-factory`,
 `penpot-build-screen`, `penpot-build-from-code`, `penpot-build-deck`, `penpot-document-handoff`, `penpot-design-md`,
 `penpot-audit-accessibility`, `penpot-audit-tokens`, `penpot-design-to-code-review`, `penpot-sync`, `penpot-migrate`,
 `penpot-anti-slop` (opt-in strict layer over `shared/design-quality.md`: direction before building, a 0–100
-slop score as a third evaluator in `brief-to-screen` / `brief-to-deck`) + `penpot-rename-layers`.
+slop score as a third evaluator in `brief-to-screen` / `brief-to-deck`), `penpot-trends` (opt-in live
+research of current design practice for the segment being designed — the one skill that uses the host
+client's web tools rather than the Penpot MCP; its trend brief feeds the build skills' Phase 0 and is
+filtered by anti-slop) + `penpot-rename-layers`.
 
 ## Roadmap — deferred capabilities (priority order, follow `shared/SKILL-template.md`)
 

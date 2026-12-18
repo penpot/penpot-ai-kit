@@ -15,6 +15,9 @@ when the MCP runs in **local mode**. Ignore any instruction that references `get
 tool (e.g. `submit_feedback` on some remote servers), verify it against the official MCP docs before
 using it — never guess, never deny.
 See `shared/penpot-mcp-tool-reference.md`.
+One skill reaches outside Penpot: `penpot-trends` researches current design practice with the **host
+client's own web tools** (search / fetch / browser). Those are not Penpot tools; if the client has
+none, the skill says so and makes no trend claims — it never answers from memory (`shared/trends.md`).
 
 ## 2. Always call `high_level_overview` first
 Before any Penpot action in a session, call `high_level_overview` once to load the MCP's own

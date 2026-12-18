@@ -32,6 +32,7 @@
 | 7a | Component inventory across the whole library: designed vs built | `penpot-sync` | "which components are designed but not built", "what's in code but not in Penpot", "component inventory", "Penpot vs Storybook coverage", "sync status of our design system" | "are design and code in sync" (whole library → `penpot-sync`; one component in depth → `penpot-design-to-code-review`) |
 | 7b | Portable DESIGN.md spec file | `penpot-design-md` | "generate a DESIGN.md", "design guidelines as markdown", "style guide file for our coding agent" | "document our design system" (in-file annotations → document-handoff; a portable markdown file → design-md) |
 | 7c | Check / steer a design away from the generic-AI look | `penpot-anti-slop` | "does this look AI-generated", "anti-slop check", "avoid the AI look", "¿parece hecho por IA?", "evita la estética IA" | "make it look better" / "make it less generic" (anti-slop diagnose vs. a design-quality revision inside `penpot-build-screen` — confirm: a judgement of an existing design → anti-slop; rebuilding it → build-screen) |
+| 7d | Research what is current in design for a segment, before or apart from building | `penpot-trends` | "what's trending in mobile app design", "research current design trends for fintech", "look up references before we design", "qué se lleva ahora en diseño", "analiza las tendencias actuales" | "make it modern / make it feel current" *with a build request* → the build skill (it asks the trend question at Phase 0; forward `trends: yes`); *with no build request* → `penpot-trends` |
 | 8 | Import/migrate from Figma | `penpot-migrate` | "migrate this Figma file", "import from Figma", "bring our Figma library into Penpot", *(a figma.com URL is present)* | "move our designs over" (confirm source is Figma) |
 | 9 | Rename layers semantically | `penpot-rename-layers` | "rename these layers", "clean up layer names", "semantic HTML layer names", "fix Rectangle 12 names", "prepare layers for handoff" | "clean up this file" (naming vs. token audit — confirm) |
 
@@ -70,6 +71,11 @@
   `penpot-build-deck`; a page/screen/view of a product → `penpot-build-screen`; a literal Penpot page → ask.
 - **"document this…"** → annotations on the canvas → `penpot-document-handoff`; a portable markdown
   spec file → `penpot-design-md`.
+- **"design X with the latest trends"** → one target: the build skill (`penpot-build-screen` /
+  `penpot-build-deck`) with `trends: yes` forwarded — research runs inside its Phase 0. Route
+  `penpot-trends` alone only when the user wants the research itself.
+- **"is this design dated?"** → a judgement of an existing design against the generic look →
+  `penpot-anti-slop`; a fresh look at what is current for that segment → `penpot-trends`.
 - **Single skill vs. its workflow** → if the user wants *just that step*, route the skill; if they
   describe an end-to-end outcome spanning steps, route the workflow.
 
