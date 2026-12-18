@@ -6,6 +6,10 @@ generator's own scored critique + structural gate (`references/07-critique-frame
 `scripts/auditDeckQuality.js`).
 
 ## The loop
+0. **trend research (opt-in, inside the generator's Phase 0)** — on a yes to the `shared/trends.md` §0
+   question (or a ticked brief field), `penpot-trends` researches current presentation design for the
+   deck's occasion and audience and returns an approved **trend brief** (at most three adopted trends
+   with reasons and moves, plus refusal lines). It informs the deck style; it is not an evaluator.
 1. **generate** — `penpot-build-deck` runs its full workflow from a `prompts/deck-brief.md` brief:
    outline → deck system → style freeze (slides 1–3) → batches of 3–5 slides → flow wiring →
    structural gate → scored critique. It ends with a `deckQuality` report
@@ -26,6 +30,7 @@ generator's own scored critique + structural gate (`references/07-critique-frame
 - `deckBrief` — a filled `prompts/deck-brief.md` (`/penpot-deck-brief`).
 - `designSystem` — the file's existing tokens/fonts/components (Phase 0 discovery output).
 - `slideOutline` — the approved outline table from the Phase 0 checkpoint.
+- `trendBrief` (optional) — the approved trend brief (`shared/report-schemas/trend-brief.schema.json`).
 
 ## Exit
 Every active gate passes (a11y, deck quality, and the slop score in strict mode), or `maxIterations` reached → present the remaining findings, the weak axes and any

@@ -5,6 +5,12 @@ accessible screen. A **Generator** builds; two **Evaluators** gate the exit — 
 and design quality (plus a third, anti-slop, when the user opts in) — so a screen can't ship merely compliant-but-bland, nor pretty-but-inaccessible.
 
 ## Loop
+0. **Trend research (opt-in, inside the Generator's Phase 0)** — when the user says yes to the
+   `shared/trends.md` §0 question (or the brief ticks it), `penpot-trends` researches what is current
+   for the segment on the live web and returns an approved **trend brief**: at most three adopted
+   trends, each with a reason and Penpot moves, plus refusal lines. It is an input and a set of
+   constraints, not an evaluator — the gates below are unchanged, and a trend that maps to an
+   anti-slop key is refused unless the user accepted it.
 1. **Generator** — `penpot-build-screen` builds/iterates the screen section by section, running the
    **visual self-review** (`shared/visual-self-review.md`) on each section's export *before* its
    checkpoint (the agent looks at its own render and fixes visible defects, max 2 iterations).
@@ -24,7 +30,8 @@ and design quality (plus a third, anti-slop, when the user opts in) — so a scr
 5. **Exit** when every active gate passes (or max iterations reached). ✋ final approval.
 
 ## Inputs
-- The brief (use `prompts/design-brief.md`), the active design system, target viewport.
+- The brief (use `prompts/design-brief.md`), the active design system, target viewport, and — when
+  researched — the trend brief (`shared/report-schemas/trend-brief.schema.json`).
 
 ## Exit conditions
 - AA pass (no High/Medium a11y issues) **and** design-quality pass (no axis scoring < 3) **and**,
@@ -36,6 +43,8 @@ An on-system screen + a clean (or explained) accessibility report + the design-q
 (profile, skeleton, seven axis scores, findings) + the slop report when strict mode is on.
 
 ## Failure modes
+- Fixing a failed gate by dropping an approved trend silently, or adding a new one mid-loop → the
+  trend brief is frozen at its checkpoint; changes to it go back to the user.
 - Infinite loop on an unfixable constraint → cap iterations, surface the blocker.
 - Generator hardcoding to "pass" the evaluator → governance still applies (run `penpot-audit-tokens` if needed).
 - Generator inflating its own design scores → every score must cite evidence visible in the export

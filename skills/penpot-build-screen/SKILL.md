@@ -2,7 +2,7 @@
 name: penpot-build-screen
 description: "Design production-grade screens in Penpot from a brief, as a senior visual designer — reusing the existing design system (tokens + components) and assembling section by section, never one-shot. Use to create a screen/page/landing/dashboard from a description. NOT for translating existing code (use penpot-build-from-code). Triggers: 'design a dashboard', 'create a landing page', 'design this app screen', 'build a UI from this brief', 'design a settings page', 'mock up a screen in Penpot'."
 disable-model-invocation: false
-version: 0.6.0
+version: 0.7.0
 audiences: [product-designer]
 mode-default: review
 requires:
@@ -17,6 +17,7 @@ requires:
   - shared/report-schemas/design-quality-report.schema.json
   - shared/visual-effects.md
   - shared/anti-slop.md
+  - shared/trends.md
 ---
 
 # penpot-build-screen — brief to on-system screen
@@ -38,7 +39,8 @@ Restate the request before building (`references/01-brief-analysis.md`):
 - **Inputs** — content and sections, existing tokens and components, style profile, viewport.
 - **Constraints** — existing components only where they exist; semantic tokens only; 4px grid; none of
   the named tells in `shared/design-quality.md` §7; with strict anti-slop on, none of the keys the
-  direction step refused (`shared/anti-slop.md` §1).
+  direction step refused (`shared/anti-slop.md` §1); with an approved trend brief, its `constraints[]`
+  (`shared/trends.md` §5).
 - **Acceptance Criteria** — clear hierarchy; 4px rhythm; AA contrast; system reused; responsive intent
   stated; design-quality score ≥ 3 on all seven axes (`shared/design-quality.md` §8) or the weak axes
   presented explicitly; with strict anti-slop on, slop score ≤ 35.
@@ -56,13 +58,22 @@ defects named.
 2. Analyse the brief; pick a style profile (`references/02-style-profiles.md`) **and a named screen
    skeleton** (`shared/design-quality.md` §5). If the ledger shows earlier screens, differ from them
    on at least one axis and say which.
-3. **Anti-slop opt-in.** Read the stored preference (`penpot-anti-slop` → `scripts/antiSlopPrefs.js`).
+3. **Trend research opt-in.** For a fresh design only: read the standing preference (`penpot-trends` →
+   `scripts/trendsPrefs.js`). `ask` and not answered by the brief → put the question in
+   `shared/trends.md` §0 once for this brief, in the user's language, naming the segment. On yes (or
+   `always`), run `penpot-trends` research — or reuse a fresh cached brief — and bring back the approved
+   trend brief: its `constraints[]` join the Constraints, its moves inform profile and skeleton, its
+   `proposals[]` are shown as proposals. On no, build without any trend claim.
+4. **Anti-slop opt-in.** Read the stored preference (`penpot-anti-slop` → `scripts/antiSlopPrefs.js`).
    Unset and not answered by the brief → ask the question in `shared/anti-slop.md` §0 once per file, in
    the user's language, and store the answer. When it is `on`, run the direction step
    (`penpot-anti-slop` `references/02-direction-playbook.md`) *before* choosing profile and skeleton and
-   add its refused keys to the Constraints.
+   add its refused keys to the Constraints. The direction step reads the trend brief when there is
+   one: adopted trends are candidates that still need their reason; a trend that maps to a refused key
+   stays refused unless the user accepted it.
 
-✋ Confirm brief + style + skeleton + section list (+ the direction block when strict mode is on).
+✋ Confirm brief + style + skeleton + section list (+ the adopted trends and the direction block when
+those steps ran).
 
 **Phase 1 — Frame.** `scripts/createScreenFrame.js`: idempotent, viewport-sized flex column, bg / gap /
 padding bound to tokens, ledger initialised. If the screen belongs on another page, `await
@@ -118,8 +129,9 @@ Default mode **review**: geometry and layout changes always go through a checkpo
 
 Ledger under `RUN_ID` (`shared/state-management.md`): `phase`, `screenBoardId`,
 `sections: [{ name, id, done }]`, `styleProfile`, `skeleton`, `designQuality` (the report object), and
-`antiSlop` (`pref`, `direction`, `reports[]`) when strict mode is on. The opt-in itself is file-wide
-plugin data: `penpot-ai` → `prefs.antiSlop`. Resume by reading the ledger and re-reading the structure.
+`antiSlop` (`pref`, `direction`, `reports[]`) when strict mode is on, and `trends` (`briefId`,
+`segmentKey`, `researchedAt`, `adopted`, `accepted`) when a trend brief was used. The opt-ins are
+file-wide plugin data: `penpot-ai` → `prefs.antiSlop`, `prefs.trends`. Resume by reading the ledger and re-reading the structure.
 
 Naming (`shared/naming-conventions.md`): semantic HTML layer names (`header`, `main`, `section`,
 `nav`, `button`); the screen Board is named for the view (`Dashboard`).

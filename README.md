@@ -46,6 +46,7 @@ Just describe what you want in plain language. The kit figures out the right too
 | “Check this screen for accessibility problems.” | Audits contrast, tap-target sizes, headings (WCAG AA) and reports issues. |
 | “Find hardcoded colors that should be tokens.” | Audits the file for off-system values and suggests fixes. |
 | “Bring this Figma file into Penpot.” | Migrates layout, components and variables with fidelity. |
+| “Before designing, check what's current for fintech mobile apps.” | Researches the live web (curated design sources), and proposes up to three evidenced trends — with links and dates — to steer the design. You approve what gets used. |
 | “Rename these messy layers properly.” | Renames layers to clear, semantic names. |
 | “I'm not sure where to start.” | It asks a quick question and routes you to the right place. |
 
@@ -213,6 +214,7 @@ but only trivially-safe changes (like renaming `Rectangle 12`).
 | 🔍 `penpot-design-to-code-review` | Compares the Penpot design against the real component/Storybook and reports the **drift**, side by side. | *“Does my code match this design?”* |
 | 🔍 `penpot-sync` | Component **inventory, Penpot ↔ code**: which components are designed but not built, built but not designed, or differ in their variants — as a browsable HTML file, or a story in your Storybook, styled with your design system's tokens. | *“Which components are designed but not built yet?”* |
 | 🔍 `penpot-anti-slop` | **Opt-in** check against the generic-AI look (violet gradients, centered hero with a pill badge, three identical icon cards, emoji icons, default fonts, buzzwords…). When building, the kit asks once per file whether you want it; with *yes* it names the defaults it would reach for and picks brief-driven alternatives before styling, then scores the result 0–100 (tree probes + visual review) and loops until it's ≤ 35. On any existing design it reports the score and proposes fixes — applied only if you approve each one. | *“Does this landing look AI-generated?”* |
+| 🔍 `penpot-trends` | **Opt-in** live research of what is current in design for what you are about to build (mobile app, SaaS, landing, dashboard, e-commerce, deck…). It asks a few targeted questions, searches a curated database of 100+ design sources through your assistant's web tools, keeps only findings that are **dated, sourced and corroborated**, cross-checks them against the anti-slop taxonomy (a saturated trend is a generic default), and returns a **trend brief**: at most three trends to adopt, each with a reason from your brief and concrete Penpot moves. When building, the kit asks once per brief whether you want it. Never changes the canvas; needs an assistant with web search. | *“What's trending in SaaS landing pages right now?”* |
 | 🔍 `penpot-design-md` | Extracts a portable **DESIGN.md** spec from the file's real tokens, assets and sampled components — so humans and coding agents can reproduce the system without opening Penpot. | *“Generate a DESIGN.md for this design system.”* |
 
 ### Skills — migrate & housekeeping
@@ -248,6 +250,7 @@ precisely. In **Claude Code** they're slash commands; in other clients, open the
 | `/penpot-handoff-brief` | document-handoff | you're annotating a screen for devs and want the context card + pins pre-filled |
 | `/penpot-deck-brief` | build-deck | you want a presentation and can describe audience, occasion, outline and style |
 | `/penpot-migration-brief` | migrate | you're scoping a Figma migration (fidelity, mapping rules) |
+| `/penpot-trend-brief` | trends | you want current design practice for a segment researched before (or apart from) a build |
 | `/penpot-anti-slop-check` | anti-slop | you want an existing screen or deck scored for the generic-AI look, with fixes |
 | `/penpot-audit-request` | the audits | you want a formal, scoped audit (level, exceptions, scope) |
 | `/penpot-resume-continuation` | any long run | a multi-phase run got interrupted and must resume safely |
@@ -288,7 +291,8 @@ AGENTS.md (instructions)
         → policies/ (suggest / review / autofix + safe set)
           → evals/ (golden tests)
 shared/ = single source of truth (tool reference, API gotchas, token schema, naming, state, modes,
-          visual self-review, design quality, report schemas, pipeline schema, capability probe)
+          visual self-review, design quality, anti-slop + trends doctrine and data, report schemas,
+          pipeline schema, capability probe)
 ```
 
 ### Repository layout
@@ -297,7 +301,7 @@ AGENTS.md            instructions layer
 INSTALL.md           conversational installer playbook ("Install this Penpot AI Kit")
 scripts/install/     installer helpers (install one-shot + detect-client, install-seed, write-mcp-config, install-behavior, update one-step, check-updates, lib)
 shared/              single source of truth (tool ref, gotchas, token schema, naming, state, modes, SKILL template, visual self-review, design-quality.md, report-schemas/, pipeline.schema.json, scripts/capability-probe.js)
-skills/              15 skills, each: SKILL.md + references/ (progressive disclosure) + scripts/ (execute_code templates)
+skills/              16 skills, each: SKILL.md + references/ (progressive disclosure) + scripts/ (execute_code templates)
 workflows/           7 orchestration recipes (README.md prose + pipeline.json)
 prompts/             token-aware brief templates
 templates/           MCP client configs (remote/local) + local-model calibration

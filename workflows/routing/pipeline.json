@@ -124,6 +124,16 @@
     },
     {
       "intent": [
+        "what is trending in design",
+        "research current design trends",
+        "look up references before designing",
+        "qué se lleva ahora en diseño",
+        "analiza las tendencias actuales"
+      ],
+      "target": "skill:penpot-trends"
+    },
+    {
+      "intent": [
         "rename layers",
         "semantic names"
       ],

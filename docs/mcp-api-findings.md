@@ -75,6 +75,11 @@ message so agents self-correct." They're ordered by impact on agent reliability.
   - **NEW Finding 15 (Med-High, needs a clean repro)** — see below.
   - Also verified: `File.saveVersion(label)`, `File.validate()`, `history.undoBlockBegin/Finish`,
     token types `sizing` / `number` / `rotation`, `penpotMgmt` (`listProjects`, `createFile`, `file.open`).
+- **Build sessions (2026-12-18, Penpot 2.20.1, remote MCP `PenpotRemoteJD`, wasm renderer)** — two
+  full screen builds (landing + portfolio, desktop and mobile):
+  - **Finding 14: reproduced** — 29 and 26 mirrored shapes after fill-sized rows; `clearFlip` fixed all.
+  - **NEW Findings 17–20** — see below (glyph coverage, range decoration rendering, export scope,
+    plugin hang after a flex restructure).
 
 Impact legend: **High** = blocks a common agent task with a confusing failure · **Med** = wastes a
 retry / is non-obvious · **Low** = cosmetic or doc-only.
@@ -473,3 +478,29 @@ functions must take `penpot`/`penpotUtils` as arguments (if that works) — and 
 **One-line takeaway:** the biggest wins for agent reliability are fixing the **file-corrupting variant
 mutation** (Finding 10), **specific error messages** (Finding 3), **clarifying token-set activation**
 (Findings 1–2), and the binding/placement traps that block core build flows (**Findings 8–9**).
+
+## Finding 17 — Missing glyphs render as empty boxes with no signal to the agent  ·  **Med**
+**What happens.** `⌘` and `★` rendered as empty boxes in all 17 Google families tested; `→ ← ↗` were
+missing in IBM Plex Mono, Newsreader, Public Sans, Albert Sans, Spline Sans Mono, Red Hat Mono and DM Mono.
+The shape tree reads correctly, so an agent only notices if it looks at the export.
+**Recommendation (API):** expose per-font glyph coverage (e.g. `font.hasGlyphs(string)`) or a
+`text.missingGlyphs` read-back; **(docs)** note in the overview that fonts may lack symbols.
+
+## Finding 18 — Range `textDecoration` reads back correctly but renders on the wrong words  ·  **Med / needs repro**
+**What happens.** Three `getRange(i, j).textDecoration = "underline"` calls on one serif paragraph read
+back as expected, but the wasm render underlined the wrong words and dropped the underline at a line
+wrap; resetting to `"none"` and re-applying back to front rendered the same. **Recommendation:**
+reproduce on the SVG renderer; if wasm-only, file against the renderer.
+
+## Finding 19 — `export_shape` fails for shapes on a non-active page  ·  **Low**
+**What happens.** `export_shape(<id of a board on another page>)` → `Input Bit Array is empty`.
+Works after `penpot.openPage(page)`. **Recommendation (error message):** say "shape is not on the
+active page — open it first", or open the page automatically for the export.
+
+## Finding 20 — Plugin stops responding after a flex restructure  ·  **Med-High / needs repro**
+**What happens.** One call changed a column board's `wrap`/`dir` and moved two texts into a newly created
+row board inside it, then awaited `waitForLayoutUpdate()`: timeout. Every later call, including a
+read of `currentPage.name`, timed out for several minutes until the Penpot tab and MCP plugin were
+reloaded. The change had been saved in full. **Recommendation:** investigate a layout loop; meanwhile
+make `waitForLayoutUpdate` reject without wedging later calls.
+

@@ -181,6 +181,10 @@ the audience's context, the content's shape (a single strong number, a long list
 - **Say the specific thing.** Headlines name the job and the audience; numbers only from the brief,
   with their source.
 
+**When a trend brief exists** (`penpot-trends`, `shared/trends.md`): its adopted trends are candidate
+replacements — evidenced, dated alternatives to the autopilot answer — and its avoided trends join
+the refused keys. A candidate still needs its reason from the brief; a trend is never the reason.
+
 ### 4.3 Typeface
 If the file's type tokens set a family, it stands (system first). Otherwise pick from
 `penpot.fonts.all` a family **outside both lists** in `lists.json`, chosen for the brief's tone
@@ -189,7 +193,8 @@ If the file's type tokens set a family, it stands (system first). Otherwise pick
 ### 4.4 The counter-default trap
 Anti-AI advice has produced defaults of its own: warm cream backgrounds with an italic serif accent
 word and a muted sage/olive accent; or a single "anti-template" house style reused across every
-brief. Swapping one default for another is still a default. Each run records its direction picks
+brief. Swapping one default for another is still a default — and so is adopting this season's
+trends because they are this season's (`shared/trends.md` §4). Each run records its direction picks
 in the ledger (`antiSlop.direction`) and the variety rule (`design-quality.md` §5) compares them:
 consecutive runs in one file must differ on at least one of layout, accent role and typeface.
 
@@ -204,7 +209,9 @@ contract.
    comes from the system (an Inter type token, a component that ships with a gradient) is reported as
    `inherited` with a proposal, never auto-changed.
 2. **The user wins.** An explicit request ("I want a centered hero") is honored; the tell is noted
-   once as `accepted` and not counted.
+   once as `accepted` and not counted. A trend the user accepted at the `penpot-trends` checkpoint
+   despite its taxonomy match is the same case; a trend nobody accepted is not — research does not
+   exempt a tell (`shared/trends.md` §4).
 3. **Honesty wins over polish.** Never replace a removed stat, logo or testimonial with an invented
    one (`design-quality.md` §6).
 4. **Fixes are never auto-applied.** Every fix here is geometry, color or content — none is in the

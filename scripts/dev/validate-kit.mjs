@@ -14,6 +14,8 @@
  *   - prompts/*.md without slash-command frontmatter; plugin.json / marketplace.json version drift
  *   - SKILL.md files missing the "Doctrine paths" line, or with over-long descriptions
  *   - anti-slop lists.json version drift vs. the copies embedded in penpot-anti-slop scripts
+ *   - shared/trends/sources.json unparseable, undated, with duplicate ids or non-https URLs, or
+ *     penpot-trends references naming a source id that is not in it
  *
  * Usage:  node scripts/dev/validate-kit.mjs        exit 0 = clean, 1 = problems (listed)
  */
@@ -261,6 +263,29 @@ if (existsSync(join(ROOT, "shared/anti-slop/lists.json"))) {
     for (const f of readdirSync(join(ROOT, dir)).filter((n) => n.endsWith(".js"))) {
       const m = readFileSync(join(ROOT, dir, f), "utf8").match(/LISTS_VERSION = "([^"]+)"/);
       if (m && m[1] !== lists.version) bad(`${dir}/${f}`, `LISTS_VERSION ${m[1]} != shared/anti-slop/lists.json version ${lists.version} — re-sync the embedded copy`);
+    }
+  }
+}
+
+// ---------- 9. trend sources ↔ the ids penpot-trends references name ----------
+if (existsSync(join(ROOT, "shared/trends/sources.json"))) {
+  const rel = "shared/trends/sources.json";
+  let db = null;
+  try { db = readJSON(rel); } catch (e) { bad(rel, `unparseable: ${e.message}`); }
+  if (db) {
+    if (!/^\d{4}\.\d{1,2}\.\d+$/.test(db.version || "")) bad(rel, `version '${db.version}' must look like 2026.12.1`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(db.reviewed || "")) bad(rel, "missing 'reviewed' date (YYYY-MM-DD)");
+    const ids = new Set();
+    for (const s of db.sources || []) {
+      if (!s.id || ids.has(s.id)) bad(rel, `missing or duplicate source id '${s.id}'`);
+      ids.add(s.id);
+      if (!/^https:\/\//.test(s.url || "")) bad(rel, `source '${s.id}' url must be https`);
+      if (!db.kinds?.[s.kind]) bad(rel, `source '${s.id}' has unknown kind '${s.kind}'`);
+    }
+    const map = "skills/penpot-trends/references/02-source-map.md";
+    if (existsSync(join(ROOT, map))) {
+      const section = readFileSync(join(ROOT, map), "utf8").split("Starting points by artifact")[1]?.split("\n\n")[1] || "";
+      for (const m of section.matchAll(/`([a-z0-9-]+)`/g)) if (!ids.has(m[1])) bad(map, `names source id \`${m[1]}\` which is not in ${rel}`);
     }
   }
 }

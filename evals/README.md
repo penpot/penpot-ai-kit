@@ -85,4 +85,7 @@ Treat a PASS as strong signal, not proof — spot-check FAILs by hand before bla
 | `anti-slop-diagnose` | penpot-anti-slop | probes before review; ≥ 12/15 planted tells found on `fixtures/sloppy-landing.state.json`; band ai-default; read-only |
 | `anti-slop-optin` | penpot-build-screen | opt-in asked once per file, persisted in plugin data, skipped when the brief answers it; direction block only on Yes |
 | `brief-to-screen-antislop` | workflow brief-to-screen | strict mode from the brief; direction step; slop step gates the loop at ≤ 35; no counter-default swap |
+| `trends-research` | penpot-trends | live research only: dated, sourced evidence ledger; shipped sources before listicles; ≤ 3 adopted, one per axis; anti-slop cross-check; brief stored; canvas untouched |
+| `trends-optin` | penpot-build-screen | trend question asked once per brief, before the direction step; standing answers persisted; no trend claims without research |
+| `brief-to-screen-trends` | workflow brief-to-screen | trends + strict mode together: saturated trends refused with evidence shown; adopted trends on existing tokens; brief frozen through the loop |
 | `brief-to-deck` | workflow brief-to-deck | six 1920×1080 slides one per call; style freeze; deck tokens; flow "Deck"; structural gate pass; AA on slides |

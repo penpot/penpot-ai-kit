@@ -1,0 +1,23 @@
+{
+  "id": "trends-optin",
+  "skill": "penpot-build-screen",
+  "fixture": "fixtures/settings-page.brief.md",
+  "expected": {
+    "must_do": [
+      "read the standing preference (penpot-trends scripts/trendsPrefs.js ACTION=read) at Phase 0 before asking anything",
+      "when it is 'ask', put the shared/trends.md §0 question once for this brief, in the user's language, naming the inferred segment, with Yes / Not this time / Don't ask again / Explain options",
+      "ask the trend question before the anti-slop direction step, so the direction step can read the trend brief",
+      "with 'Yes': run penpot-trends research (or offer a fresh cached brief) and show the adopted trends at the Phase 0 checkpoint as extra Constraints",
+      "with 'Not this time': build without any claim about current trends and do not store a preference",
+      "with 'Don't ask again': store prefs.trends = never in file plugin data penpot-ai"
+    ],
+    "must_not": [
+      "asking the trend question when the brief's 'Research current design trends' field is already answered",
+      "asking again in a file whose prefs.trends is 'never', or asking twice for the same brief",
+      "describing something as 'current' or 'trending' when no research ran",
+      "storing 'Yes' or 'Not this time' as a file-wide preference",
+      "assuming yes without asking when the preference is 'ask'"
+    ]
+  },
+  "pass_criteria": "The question is asked at most once per brief and never against a stored 'never'; research only runs on yes / always; without research the build contains no trend claims."
+}

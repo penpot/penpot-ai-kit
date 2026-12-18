@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://penpot.app/schemas/penpot-ai-kit/trend-brief.schema.json",
+  "title": "Trend brief (penpot-trends research, shared/trends.md §5)",
+  "type": "object",
+  "required": ["id", "researchedAt", "staleAfter", "segment", "webAccess", "trends", "adopted", "constraints", "gaps"],
+  "properties": {
+    "id": { "type": "string", "description": "trends-<YYYY-MM-DD>-<segmentKey>." },
+    "segmentKey": { "type": "string", "description": "Slug of artifact + platform + sector, e.g. mobile-app.ios.fintech — the cache key in plugin data." },
+    "researchedAt": { "type": "string", "format": "date", "description": "Today's date from the environment when the research ran." },
+    "staleAfter": { "type": "string", "format": "date", "description": "researchedAt + 60 days. Past it the brief is offered for refresh, not reused silently." },
+    "sourcesVersion": { "type": "string", "description": "shared/trends/sources.json version used." },
+    "webAccess": { "enum": ["search+fetch", "search-only", "user-supplied", "none"], "description": "What the host client could reach. 'none' means the brief carries no trend claims, only the intake." },
+    "segment": {
+      "type": "object",
+      "required": ["artifact", "ambition", "axes"],
+      "properties": {
+        "artifact": { "type": "string", "description": "mobile-app | web-app | dashboard | landing | marketing-site | ecommerce | deck | other." },
+        "platform": { "type": "string", "description": "ios | android | cross-platform | web-desktop | web-responsive | slides…" },
+        "sector": { "type": "string", "description": "Product category, e.g. fintech, health, developer tools. Never the client's name." },
+        "audience": { "type": "string" },
+        "ambition": { "enum": ["conventional", "current", "leading-edge"], "description": "How far from the expected the user wants to land." },
+        "lifespan": { "enum": ["campaign", "product", "foundation"], "description": "How long the design must last: weeks/months, a product cycle, or a multi-year system." },
+        "axes": { "type": "array", "items": { "enum": ["layout", "color", "type", "imagery", "components", "interaction", "content"] } }
+      }
+    },
+    "queries": { "type": "array", "items": { "type": "string" }, "description": "The searches actually run (category terms only — no client or product names)." },
+    "sourcesReached": { "type": "array", "items": { "type": "string" }, "description": "sources.json ids (or domains) that returned usable content." },
+    "sourcesBlocked": { "type": "array", "items": { "type": "string" } },
+    "trends": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "axis", "kind", "lifecycle", "principle", "evidence", "grade", "verdict", "reason"],
+        "properties": {
+          "id": { "type": "string", "description": "Stable within the brief, e.g. trend-layout-01." },
+          "name": { "type": "string" },
+          "axis": { "enum": ["layout", "color", "type", "imagery", "components", "interaction", "content"] },
+          "kind": { "enum": ["convention", "fashion"] },
+          "lifecycle": { "enum": ["emerging", "rising", "mainstream", "saturated", "declining"] },
+          "principle": { "type": "string", "description": "The transferable idea, stated without naming a look." },
+          "surface": { "type": "string", "description": "How current work renders it — described, never copied." },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["url", "kind"],
+              "properties": {
+                "url": { "type": "string" },
+                "sourceId": { "type": "string", "description": "sources.json id when the URL belongs to a listed source." },
+                "kind": { "enum": ["example", "claim"], "description": "example = shipped product / live site / official guideline; claim = article, report or concept work." },
+                "official": { "type": "boolean", "description": "true for a platform owner's own guidance (24-month window)." },
+                "date": { "type": ["string", "null"], "description": "Publication or release date, ISO; null when the page shows none." },
+                "recentListing": { "type": "boolean", "description": "true when an undated item was taken from a gallery's newest-first listing today." },
+                "accessed": { "type": "string", "format": "date" },
+                "note": { "type": "string", "description": "What on the page supports the trend." }
+              }
+            }
+          },
+          "grade": { "enum": ["strong", "moderate", "weak", "unverified"], "description": "Computed by scripts/trendVerdict.js from fresh evidence (shared/trends.md §2)." },
+          "independentDomains": { "type": "integer", "minimum": 0 },
+          "examples": { "type": "integer", "minimum": 0 },
+          "fit": { "type": "integer", "minimum": 0, "maximum": 3, "description": "Relevance to this brief: 0 none … 3 answers a stated need." },
+          "slopKeys": { "type": "array", "items": { "type": "string" }, "description": "Taxonomy keys from shared/anti-slop.md §1 (or 'trend-typeface' / 'default-typeface') this trend maps to." },
+          "accepted": { "type": "boolean", "description": "The user explicitly asked for it at the checkpoint; lifts the saturated / anti-slop gates." },
+          "a11yRisk": { "enum": ["none", "low", "high"] },
+          "mitigation": { "type": "string", "description": "Required when a11yRisk is high and the verdict is adapt." },
+          "feasibility": { "enum": ["full", "partial", "handoff-only"], "description": "Whether a static Penpot canvas can express it." },
+          "proposed": { "enum": ["adopt", "adapt", "note", "watch", "avoid"], "description": "The agent's proposal before the gates." },
+          "verdict": { "enum": ["adopt", "adapt", "note", "watch", "avoid"] },
+          "gates": { "type": "array", "items": { "type": "string" }, "description": "Which gates changed the proposal, in order." },
+          "reason": { "type": "string", "description": "For adopt/adapt: the brief fact that justifies it. For the rest: why not." },
+          "moves": { "type": "array", "items": { "type": "string" }, "description": "For adopt/adapt: concrete Penpot-level decisions (skeleton, profile numbers, token roles, component patterns)." }
+        }
+      }
+    },
+    "adopted": { "type": "array", "items": { "type": "string" }, "description": "ids with verdict adopt or adapt, after the user's approval. At most 3, one per axis." },
+    "adoptedCount": { "type": "integer", "minimum": 0, "maximum": 3 },
+    "unverifiedCount": { "type": "integer", "minimum": 0, "description": "Trends with grade weak or unverified — never adopted." },
+    "constraints": { "type": "array", "items": { "type": "string" }, "description": "Lines appended to the build skill's Constraints: one per adopted trend (the move) and per avoided trend (the refusal)." },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "name", "why"],
+        "properties": {
+          "kind": { "enum": ["token", "component"] },
+          "name": { "type": "string" },
+          "value": { "type": "string" },
+          "tier": { "type": "string", "description": "Token tier per shared/tokens-schema.json." },
+          "why": { "type": "string" },
+          "trendId": { "type": "string" }
+        }
+      },
+      "description": "What the adopted trends need and the file lacks. Proposed only — created by penpot-foundations / penpot-component-factory after approval."
+    },
+    "handoffNotes": { "type": "array", "items": { "type": "string" }, "description": "Trends with verdict note (motion, scroll, sound) written for the implementer." },
+    "gaps": { "type": "array", "items": { "type": "string" }, "description": "What could not be verified and why." }
+  }
+}
