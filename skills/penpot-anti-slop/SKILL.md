@@ -108,6 +108,8 @@ points long before they move the score (live run: 29.7 → 24.7 points, 100 → 
 10. **A trend is not an exemption.** A trend brief supplies candidates; each still needs a reason from
     the brief, and a trend that maps to a taxonomy key counts as a tell unless the user accepted it at
     the trend checkpoint — then it is `accepted`, reported and not counted (`shared/trends.md` §4).
+    A `mainstream` trend is not a safe harbour either: it goes into the direction step's list of
+    defaults, not its replacements.
 11. **Report the lists version** used, and flag lists older than 6 months as a governance note.
 
 Reading the tree: text `fontFamily`, `fontStyle` and `align` return `"mixed"` when ranges differ (the

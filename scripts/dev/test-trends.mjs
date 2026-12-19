@@ -104,6 +104,36 @@ test("budget: one per axis, three in total, best fit first", () => {
   assert.equal(by.imagery.verdict, "watch"); assert.match(by.imagery.gates[0], /at most 3/);
 });
 
+test("mainstream fashion is watched; mainstream conventions and accepted ones stay adoptable", () => {
+  const t = one({ kind: "fashion", lifecycle: "mainstream" });
+  assert.equal(t.verdict, "watch"); assert.match(t.gates[0], /mainstream fashion/);
+  assert.equal(one({ kind: "convention", lifecycle: "mainstream" }).verdict, "adopt");
+  assert.equal(one({ kind: "fashion", lifecycle: "mainstream", accepted: true }).verdict, "adopt");
+  assert.equal(one({ kind: "fashion", lifecycle: "rising" }).verdict, "adopt");
+});
+
+test("a trend the brief already requires is confirmed, not adopted, and frees its slot", () => {
+  const mk = (id, axis, over = {}) => trend({ id, axis, visible: true, ...over });
+  const r = run({ today: TODAY, antiSlop: "off", ambition: "current", trends: [
+    mk("covered", "layout", { coveredByBrief: true, fit: 3 }), mk("a", "color"), mk("b", "type"), mk("c", "imagery"),
+  ] });
+  assert.deepEqual(r.confirmed, ["covered"]); assert.deepEqual(r.adopted, ["a", "b", "c"]);
+  const by = Object.fromEntries(r.trends.map((t) => [t.id, t]));
+  assert.equal(by.covered.verdict, "watch"); assert.match(by.covered.gates[0], /^confirmed/);
+  // a weak trend that happens to match the brief is not "confirmed": the evidence gate comes first
+  assert.deepEqual(run({ today: TODAY, antiSlop: "off", ambition: "current", trends: [trend({ coveredByBrief: true, evidence: [claim("a.com")] })] }).confirmed, []);
+});
+
+test("no visible adopted trend with ambition current or leading-edge is flagged", () => {
+  const base = { today: TODAY, antiSlop: "off" };
+  const contentOnly = run({ ...base, ambition: "current", trends: [trend({ axis: "content", visible: false })] });
+  assert.equal(contentOnly.adoptedCount, 1); assert.equal(contentOnly.visibleAdoptedCount, 0); assert.equal(contentOnly.noVisibleEffect, true);
+  const visible = run({ ...base, ambition: "leading-edge", trends: [trend({ visible: true })] });
+  assert.equal(visible.visibleAdoptedCount, 1); assert.equal(visible.noVisibleEffect, false);
+  assert.equal(run({ ...base, ambition: "conventional", trends: [trend({ visible: false })] }).noVisibleEffect, false);
+  assert.equal(run({ ...base, ambition: "current", trends: [] }).noVisibleEffect, true);
+});
+
 test("user-supplied evidence grades like any other and is counted apart", () => {
   const t = one({ evidence: [ex("a.com", "2026-12-14", { source: "user" }), ex("b.com", "2026-12-14", { source: "user" }), claim("c.com")] });
   assert.equal(t.grade, "strong"); assert.equal(t.userSupplied, 2); assert.equal(one({}).userSupplied, 0);

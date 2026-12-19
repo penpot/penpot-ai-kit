@@ -64,6 +64,11 @@ description, not the test. It needs the `claude` CLI and an account, so it is no
 
 Treat a PASS as strong signal, not proof — spot-check FAILs by hand before blaming the skill.
 
+## Comparative runs
+Golden evals check that a skill follows its contract, not that its output is better. For that, run
+both conditions blind and let people judge. The first such run, trend research vs. none, with its
+method, numbers and the rule changes it led to: `docs/ab-trends-2026-12.md`.
+
 ## Suite
 | Eval | Target | Checks |
 |------|--------|--------|

@@ -28,6 +28,7 @@ the taxonomy removes the ones that already read as defaults; the brief decides.
    | abstract 3D shapes as hero art | `abstract-3d-art` |
    | icon-in-a-rounded-tile feature cards | `icon-in-tile-cards` |
    | sparkle marks for AI features | `sparkle-ai-marker` |
+   | soft, boxed UI: every group in a rounded bordered or tinted card, chips, pill buttons | `boxed-by-default` |
 2. **Font lists.** Any typeface the trend names is looked up in `shared/anti-slop/lists.json`:
    `fonts.default` → `default-typeface`; `fonts.trend` → `trend-typeface`. The trend may still be real
    ("grotesques with character are replacing neutral sans") — adopt the *genre* and propose a face on

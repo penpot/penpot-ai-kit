@@ -15,6 +15,8 @@ Grading your own work is lenient by default. Two passes in this order, both writ
 - badges/pills and where they sit
 - icons: style, whether boxed in tiles; any emoji
 - cards: how many, whether identical, any edge stripes
+- boxes: how many content groups sit in their own bordered or tinted box (chips, callouts, outlined
+  tables, a card around one figure), and the button shape (fully rounded pills or not)
 - numbered steps, rows of big numbers, logo strips (recognizable real companies or generic?)
 - imagery: product UI, photography, custom illustration, abstract 3D, or none
 - the hero headline text, verbatim
@@ -30,6 +32,7 @@ For each review key, answer with a probability **using only the Pass A descripti
 | `abstract-3d-art` | hero / features / slides |
 | `generic-logo-strip` | proof / hero |
 | `vague-headline` | the verbatim hero headline + subheading |
+| `boxed-by-default` | every region with ≥ 3 boxes in the description |
 | `bento-grid`, `icon-in-tile-cards`, `identical-triplet`, `faint-grid-backdrop`, `decorative-glow` | only where the probe returned nothing but the description suggests it |
 
 Calibration: 0.9 = the description states it plainly; 0.7 = clearly implied; 0.5 = could go either
@@ -40,6 +43,9 @@ Never use 0.65 exactly — decide which side of the line you are on.
 "How closely does this design follow the stock template for its type?" 0 = unmistakably its own,
 1 = mostly own with a few common patterns, 2 = half and half, 3 = mostly template defaults,
 4 = indistinguishable from a starter. Give `{ value, confidence }`; confidence < 0.5 → not counted.
+Always answer it — a score of 0 from the taxonomy alone does not mean the design reads as its own.
+Compare against the autopilot list from the direction step (`02-direction-playbook.md` Step 1) when
+one exists: the closer the build is to it, the higher `t`.
 
 ### Authenticity signals
 `product-visible`, `specific-copy`, `own-structure`, `committed-motif` — each true only with a

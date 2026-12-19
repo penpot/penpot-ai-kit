@@ -58,7 +58,8 @@ works with no Penpot file open: the brief is then delivered in the conversation 
   accessibility and anti-slop outrank any trend (`shared/trends.md` §4).
 - **Acceptance Criteria** — every trend carries ≥ 1 URL with an access date; adopted trends are grade
   `moderate` or `strong` (≥ 2 independent domains, ≥ 1 example, within 12 months); ≤ 3 adopted, ≤ 1
-  per axis; each adopted trend has a reason citing the brief and ≥ 1 concrete Penpot move; every trend
+  per axis; none is a `mainstream` fashion or already required by the brief; `noVisibleEffect` is
+  reported when true; each adopted trend has a reason citing the brief and ≥ 1 concrete Penpot move; every trend
   is checked against the anti-slop taxonomy; the brief JSON validates against
   `shared/report-schemas/trend-brief.schema.json`.
 
@@ -92,7 +93,9 @@ not at exhaustion.
 **Phase 3 — Grade, cross-check, decide.** Cluster the evidence into 5–9 named trends, each as a
 principle plus its surface, with kind and lifecycle. Cross-check every one against the anti-slop
 taxonomy and font lists (`references/05-anti-slop-crosscheck.md`), rate accessibility risk and Penpot
-feasibility, score fit against the brief, propose a verdict. Then `scripts/trendVerdict.js` grades the
+feasibility, score fit against the brief, mark whether the brief already requires it (`coveredByBrief`)
+and whether its moves would be visible (`visible`, `references/04-trend-to-penpot.md` §1), propose a
+verdict. Then `scripts/trendVerdict.js` grades the
 evidence and applies the gates and the budget — its verdict replaces the proposal.
 
 **Phase 4 — Trend brief.** `references/04-trend-to-penpot.md`: for each adopted trend, the reason and
@@ -121,7 +124,9 @@ trend that became `saturated` is the important one), evidence that expired.
    articles, reports and concept shots are `claim` evidence and cannot carry a trend alone.
 5. **The script decides the grade and the gates.** The agent proposes; `trendVerdict.js` disposes; only
    the user's explicit acceptance lifts a gate.
-6. **Budget: three trends, one per axis.** More than that is a collage.
+6. **Budget: three trends, one per axis.** More than that is a collage. What the brief already
+   requires is *confirmed*, not adopted, and a `mainstream` fashion is the default look — neither takes
+   a slot. If nothing adopted would be visible, say so at the checkpoint and offer to skip the step.
 7. **Every adopted trend names its reason from the brief** and its Penpot moves. No reason → `watch`.
 8. **Anti-slop outranks trends; the system outranks both.** A saturated trend is `avoid`; a trend that
    needs new tokens or components becomes a proposal — never a hardcoded value, never created here.

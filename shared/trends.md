@@ -124,17 +124,41 @@ Gates, in order (first match wins):
 
 1. Grade `weak` or `unverified` → at most `watch`.
 2. Lifecycle `saturated` or `declining`, not explicitly accepted by the user → `avoid`.
-3. Maps to an anti-slop key (§4) while strict mode is on, not accepted → `avoid`.
-4. Feasibility `handoff-only` → `note`.
-5. Accessibility risk `high` → at most `adapt`, and the mitigation is mandatory.
-6. Lifecycle `emerging` with ambition `conventional` → `watch`.
-7. **Budget: at most three trends are adopted or adapted per design, and at most one per axis**
+3. **Already required by the brief** (`coveredByBrief`: the brief, or the kit's own baseline in
+   `shared/design-quality.md` and `shared/anti-slop.md` §4, already asks for these moves) → `watch`,
+   listed under `confirmed`. Research that confirms a requirement is worth one line in the brief; it is
+   not a trend decision and takes no budget slot.
+4. **Kind `fashion` at lifecycle `mainstream`**, not accepted → `watch`. A mainstream surface style is
+   what a model draws with no research at all; adopting it spends a slot on the default and pulls the
+   design towards the generic look. A mainstream `convention` stays adoptable: it is about how the
+   product works, not how it looks.
+5. Maps to an anti-slop key (§4) while strict mode is on, not accepted → `avoid`.
+6. Feasibility `handoff-only` → `note`.
+7. Accessibility risk `high` → at most `adapt`, and the mitigation is mandatory.
+8. Lifecycle `emerging` with ambition `conventional` → `watch`.
+9. **Budget: at most three trends are adopted or adapted per design, and at most one per axis**
    (layout, color, type, imagery, components, interaction, content). The rest become `watch`. A screen
    that follows five trends at once is a trend collage; a design that commits to one or two reads as
    intentional.
 
 "Because it is trending" is never the reason. The reason names a fact of the brief: the audience, the
 platform, the product's material, the content's shape.
+
+**Visible effect.** Each trend records whether its moves change what a viewer sees (`visible`: the
+skeleton, the type, a color role, the imagery treatment, a component's shape) or only the copy and
+content. With ambition `current` or `leading-edge`, at least one adopted trend should be visible. When
+none is (`noVisibleEffect` in the script's output), the checkpoint says it plainly — *"the research
+confirms the brief but will not make this design look different from one built without it"* — and
+offers to continue without the trend step. That is a legitimate result, not a failure to hide: it
+saves the user the research cost on the next run in this segment.
+
+**Why gates 3 and 4 exist.** A blind A/B run on four briefs (December 2026; one designer judging,
+one build per condition, so a signal rather than a proof) found that the research-led builds did not
+read as more current and twice read as *more* AI-like than the builds without research. In the
+pairs that went wrong, the adopted trends were either already required by the brief — so both builds
+did them and the research changed nothing visible — or mainstream surface styles, which are the
+model's defaults with a citation attached. Neither earns a slot. (Method and numbers:
+`docs/ab-trends-2026-12.md` in the kit repository.)
 
 ## 4. Precedence — and the anti-slop relationship
 
@@ -171,6 +195,10 @@ rendered as Markdown for the user, and stored in the file (plugin data `penpot-a
 - `trends[]` — name, axis, kind, lifecycle, principle, surface, evidence (URL, kind, date), grade,
   `slopKeys`, accessibility risk, feasibility, verdict, reason, and for adopted ones the **moves**:
   concrete Penpot-level decisions (skeleton, style-profile numbers, token roles, component patterns).
+- `confirmed[]` — trends the research confirmed that the brief already required (gate 3): one line
+  each, never presented as adopted.
+- `visibleAdoptedCount`, `noVisibleEffect` — whether the adopted trends change anything a viewer sees
+  (§3 "Visible effect").
 - `constraints[]` — one line per adopted or avoided trend, ready to append to the build skill's
   Constraints.
 - `proposals[]` — tokens or components the adopted trends would need and the file lacks.
@@ -202,6 +230,9 @@ overrides the brief contract, the fill policy, the 4px grid or the token rules.
 | "Three listicles agree, that's corroboration." | Listicles copy each other; they are one voice. | Find shipped examples; articles are `claim`-level leads. |
 | "It's trending, so it's the right call." | Popularity is not a reason from the brief. | Name the brief fact that justifies it, or downgrade to `watch`. |
 | "All eight trends fit, let's use them." | A trend collage reads as templated. | Budget: three, one per axis. |
+| "Every fintech app does this now, so it's current." | Mainstream surface style is the model's default with a citation. | Gate 4: `watch`, unless the user asks for it. |
+| "The research confirms what the brief asks, so three trends adopted." | Both builds would do it; nothing changed. | Gate 3: list it under `confirmed`, free the slot. |
+| "The adopted trends are all copy changes, but that still counts." | Nobody sees a trend in the copy. | Report `noVisibleEffect` and offer to skip the trend step. |
 | "It's on the anti-slop list but it's what's trending." | Saturated trends *are* the generic look. | `avoid`, unless the user accepts it at the checkpoint. |
 | "The trend needs a new accent color, I'll just add it." | Tokens are proposed, never invented silently. | Add a proposal; route it through `penpot-foundations`. |
 | "The user would obviously want research." | It costs time and it is their style decision. | Ask (§0) or read the stored preference. |

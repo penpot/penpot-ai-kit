@@ -12,11 +12,14 @@
  *            trends: [{ id, name, axis, kind, lifecycle, fit: 0..3, proposed: "adopt"|"adapt"|"note"|"watch"|"avoid",
  *                       slopKeys?: [], accepted?: bool, a11yRisk?: "none"|"low"|"high", mitigation?: string,
  *                       feasibility?: "full"|"partial"|"handoff-only",
+ *                       coveredByBrief?: bool,   // the brief (or the kit's baseline) already requires these moves
+ *                       visible?: bool,          // a move changes what a viewer sees: skeleton, type, colour role, imagery, component shape
  *                       evidence: [{ url, kind: "example"|"claim", official?: bool, date?: "YYYY-MM-DD"|null, recentListing?: bool,
  *                                    source?: "user" }] }]   // source:"user" = from a study the user supplied (graded the same, reported apart)
  *          }
  * Output:  { today, trends:[…input + { grade, independentDomains, examples, freshEvidence, userSupplied, verdict, gates }],
- *            adopted:[ids], adoptedCount, unverifiedCount, saturationWarnings:[ids], budget:{ max, perAxis } }
+ *            adopted:[ids], adoptedCount, confirmed:[ids], visibleAdoptedCount, noVisibleEffect,
+ *            unverifiedCount, saturationWarnings:[ids], budget:{ max, perAxis } }
  */
 const INPUT = (typeof storage !== "undefined" && storage && storage.trends && storage.trends.input) || { today: null, trends: [] };
 
@@ -58,6 +61,8 @@ const graded = (INPUT.trends || []).map((t) => {
   const wantsUse = verdict === "adopt" || verdict === "adapt";
   if (wantsUse && GRADE_RANK[grade] < GRADE_RANK.moderate) { verdict = "watch"; gates.push(`grade ${grade}: needs ≥ 2 independent domains and ≥ 1 example within the window`); }
   else if (wantsUse && (t.lifecycle === "saturated" || t.lifecycle === "declining") && !t.accepted) { verdict = "avoid"; gates.push(`lifecycle ${t.lifecycle}: a default, not a decision — avoid unless the user asks for it`); }
+  else if (wantsUse && t.coveredByBrief) { verdict = "watch"; gates.push("confirmed: the brief already requires these moves — research confirms them, it is not a trend decision"); }
+  else if (wantsUse && t.kind === "fashion" && t.lifecycle === "mainstream" && !t.accepted) { verdict = "watch"; gates.push("mainstream fashion: the look a model draws with no research — adopting it spends a slot on the default"); }
   else if (wantsUse && slopKeys.length && INPUT.antiSlop === "on" && !t.accepted) { verdict = "avoid"; gates.push(`anti-slop on: maps to ${slopKeys.join(", ")} — needs the user's explicit acceptance`); }
   else if (wantsUse && t.feasibility === "handoff-only") { verdict = "note"; gates.push("cannot be expressed on a static canvas — written as a handoff note"); }
   else if (verdict === "adopt" && t.a11yRisk === "high") {
@@ -84,11 +89,17 @@ for (const { t } of order) {
 }
 
 const adopted = graded.filter((t) => t.verdict === "adopt" || t.verdict === "adapt").map((t) => t.id);
+const visibleAdoptedCount = graded.filter((t) => adopted.includes(t.id) && t.visible === true).length;
 const result = {
   today: INPUT.today,
   trends: graded,
   adopted,
   adoptedCount: adopted.length,
+  // research that only confirms the brief: one line in the brief, no budget slot
+  confirmed: graded.filter((t) => t.coveredByBrief && t.gates.some((g) => g.startsWith("confirmed"))).map((t) => t.id),
+  visibleAdoptedCount,
+  // ambition current / leading-edge and nothing a viewer would notice: say so at the checkpoint, offer to skip the trend step
+  noVisibleEffect: INPUT.ambition !== "conventional" && visibleAdoptedCount === 0,
   unverifiedCount: graded.filter((t) => GRADE_RANK[t.grade] < GRADE_RANK.moderate).length,
   // strict mode off: the overlap does not block, but it is always shown
   saturationWarnings: graded.filter((t) => t.slopKeys.length && (t.verdict === "adopt" || t.verdict === "adapt")).map((t) => t.id),

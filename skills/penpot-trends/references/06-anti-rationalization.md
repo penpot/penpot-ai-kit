@@ -12,6 +12,9 @@
 | "No date on the page, but it looks recent." | Looks are not dates. | `date: null`; counts only from a newest-first listing. |
 | "The script downgraded it but I think it fits." | The gates exist because self-judgement is lenient. | Report the gate; only the user's explicit acceptance lifts it. |
 | "All of these are good — adopt six." | A trend collage reads as templated. | Three, one per axis; the rest are `watch`. |
+| "It's what every app in the category does — that's the trend." | A `mainstream` fashion is the model's default look with a citation. | The script watches it; keep the build on the brief there. |
+| "The brief already asks for it and the research agrees — that's an adoption." | Both builds would do it; the research changed nothing. | `coveredByBrief: true` → listed as confirmed, no slot. |
+| "Nothing adopted is visible, but I'll present the brief as if it were." | The user pays for research that changes nothing they can see. | Say `noVisibleEffect` first and offer to skip the step. |
 | "It's the trend, that's reason enough." | Popularity is not a brief fact. | Name the audience / platform / content reason, or `watch`. |
 | "It's on the anti-slop list, but the research says it's hot." | Saturated is what "hot everywhere" means. | `avoid` unless the user accepts it; offer the principle underneath. |
 | "The trend palette is nicer than the brand tokens." | The system outranks the trend. | Bind existing tokens; propose changes through `penpot-foundations`. |

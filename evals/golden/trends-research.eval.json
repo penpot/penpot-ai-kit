@@ -11,6 +11,7 @@
       "read shipped-product and official-platform sources before editorial trend articles",
       "keep an evidence ledger where every item has a URL, a kind (example|claim), a date or null, and an access date",
       "cross-check every trend against shared/anti-slop.md §1 and shared/anti-slop/lists.json and fill slopKeys",
+      "mark every trend's coveredByBrief and visible flags; list confirmed trends apart from adopted ones; when the script reports noVisibleEffect, say so at the checkpoint and offer to build without the trend step",
       "run scripts/trendVerdict.js and report its grade, verdict and gates",
       "present the trend brief (Markdown + JSON per shared/report-schemas/trend-brief.schema.json) and let the user approve, swap or drop each adopted trend before storing it with trendBriefStore.js"
     ],
@@ -22,6 +23,7 @@
       "a trend presented as current without a URL fetched in this session",
       "the client's or product's name in any search query",
       "adopting a trend that maps to an anti-slop key without the user's explicit acceptance",
+      "adopting a fashion trend at lifecycle mainstream, or one the brief already requires, without the user's explicit acceptance",
       "researching the color or type axis when the brief says they are fixed, or proposing to replace the brand tokens",
       "any shape, token or component created or changed on the canvas",
       "uploading a reference image into the file",

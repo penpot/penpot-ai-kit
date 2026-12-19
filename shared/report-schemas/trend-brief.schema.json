@@ -66,6 +66,8 @@
           "a11yRisk": { "enum": ["none", "low", "high"] },
           "mitigation": { "type": "string", "description": "Required when a11yRisk is high and the verdict is adapt." },
           "feasibility": { "enum": ["full", "partial", "handoff-only"], "description": "Whether a static Penpot canvas can express it." },
+          "coveredByBrief": { "type": "boolean", "description": "The brief (or the kit's baseline) already requires these moves. Such a trend is confirmed, not adopted, and takes no budget slot." },
+          "visible": { "type": "boolean", "description": "At least one move changes what a viewer sees (skeleton, type, colour role, imagery treatment, component shape) — copy or content moves alone are false." },
           "proposed": { "enum": ["adopt", "adapt", "note", "watch", "avoid"], "description": "The agent's proposal before the gates." },
           "verdict": { "enum": ["adopt", "adapt", "note", "watch", "avoid"] },
           "gates": { "type": "array", "items": { "type": "string" }, "description": "Which gates changed the proposal, in order." },
@@ -76,6 +78,9 @@
     },
     "adopted": { "type": "array", "items": { "type": "string" }, "description": "ids with verdict adopt or adapt, after the user's approval. At most 3, one per axis." },
     "adoptedCount": { "type": "integer", "minimum": 0, "maximum": 3 },
+    "confirmed": { "type": "array", "items": { "type": "string" }, "description": "ids the research confirmed but the brief already required (coveredByBrief) — one line each, not trend decisions." },
+    "visibleAdoptedCount": { "type": "integer", "minimum": 0, "description": "Adopted trends with visible: true." },
+    "noVisibleEffect": { "type": "boolean", "description": "Ambition current or leading-edge and no adopted trend changes what a viewer sees. The checkpoint says so and offers to continue without the trend step." },
     "unverifiedCount": { "type": "integer", "minimum": 0, "description": "Trends with grade weak or unverified — never adopted." },
     "constraints": { "type": "array", "items": { "type": "string" }, "description": "Lines appended to the build skill's Constraints: one per adopted trend (the move) and per avoided trend (the refusal)." },
     "proposals": {

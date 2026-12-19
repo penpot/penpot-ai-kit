@@ -42,6 +42,19 @@ Moves:  no intro carousel; first-run empty state designed as the onboarding surf
 Needs:  handoff note — the reveal sequence is temporal
 ```
 
+Two flags close each chain, because they decide whether the trend earns a slot (`shared/trends.md` §3):
+
+- **`coveredByBrief`** — read the brief and the kit's baseline (`shared/design-quality.md`, and the
+  anti-slop direction rules when strict mode is on). If they already require these moves (the brief
+  says "show the model's height and size", the baseline already says "show the product"), the trend
+  is *confirmed*, not adopted: one line in the brief, no slot.
+- **`visible`** — would a viewer comparing this build with one made without research see the move?
+  Skeleton, type, a color role, the imagery treatment, a component's shape: yes. A copy formula, a
+  label, an order of content blocks: no. Mark it honestly; the script reports `noVisibleEffect` from it.
+
+A `fashion` trend at `mainstream` is blocked by the script whatever its fit: if the principle is worth
+keeping, look for a `rising` rendering of it, or accept that the build will follow the brief there.
+
 ## 2. System compatibility check (before a trend is proposed for adoption)
 | The trend needs… | The file has it | The file lacks it |
 |---|---|---|
@@ -81,6 +94,13 @@ This reflects what was reachable on {researchedAt}; it is a sample, not a census
    Risk: {a11y / durability note, mitigation if adapted}
    Sources: {url} ({date}) · {url} ({date}) · …
 
+## Confirmed — the brief already asks for this (no slot)
+- {name} — {one line} · {urls}
+
+{only when noVisibleEffect:} **Expected effect.** The research confirms the brief but none of the
+proposed trends changes what a viewer sees. The design will look much like one built without this
+step. → Continue with these constraints · Build without the trend step
+
 ## Real, but not for this design
 - {name} — {verdict}: {gate or reason} · {urls}
 
@@ -102,7 +122,8 @@ Then the JSON object (`shared/report-schemas/trend-brief.schema.json`).
 
 ## 5. The checkpoint
 Ask the user to **approve, swap or drop** each proposed trend, and to say explicitly if they want a
-trend from "Avoid" anyway. An accepted one gets `accepted: true`; re-run `trendVerdict.js`; if strict
+trend from "Avoid" anyway. When `noVisibleEffect` is true, say so first, in one line, before the list:
+the user may reasonably prefer to skip the trend step for this segment. An accepted one gets `accepted: true`; re-run `trendVerdict.js`; if strict
 anti-slop mode is on, pass its `slopKeys` to `penpot-anti-slop` as `accepted`. Then
 `trendBriefStore.js` with `ACTION="save"`.
 

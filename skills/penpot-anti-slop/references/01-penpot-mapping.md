@@ -44,7 +44,7 @@ plays the hero/cover role. No region named hero? The region holding the largest 
 | `default-typeface` / `trend-typeface` | primary family = most characters set in it (texts with `fontFamily === "mixed"` are tallied per character via `getRange(i, i+1).fontFamily`, ≤ 300 chars); matched case-insensitively against the lists | if the family appears in an active `fontFamilies`/`typography` token → `status: "inherited"` |
 
 ## Not probe-able (review only)
-`abstract-3d-art`, `generic-logo-strip`, `vague-headline`, the template judgement, and every
+`abstract-3d-art`, `generic-logo-strip`, `vague-headline`, `boxed-by-default`, the template judgement, and every
 authenticity signal except `chosen-typeface`.
 
 ## Performance
