@@ -21,6 +21,10 @@
 > - **Not reproduced (one attempt):** the spontaneous `flipX` mirror (#16) — keep the sweep.
 > - **Not re-probed:** mass-apply races (#2), image upload (#18).
 >
+> **Live sessions 2026-12-18, Penpot 2.20.1 (remote, wasm renderer), two build runs:** new traps
+> #20–#23 below (glyph coverage, range decoration rendering, export scope, layout hang); #16 flips
+> reproduced again (29 and 26 mirrored shapes after fill-sized rows — keep the sweep).
+>
 > **Last API sweep (2026-09-10, Penpot 2.17 PRE, `penpot_api_info`):** `Page.createFlow` /
 > `shape.addInteraction`, `Board.showInViewMode`, `Board.backgroundBlur`, `Gradient` fills and
 > `penpot.uploadMediaUrl` (#18) are **documented**; `Board.combineAsVariants(ids)` is **listed** but
@@ -289,3 +293,40 @@ Penpot 2.20 MCP semantics (overview + live session 2026-11-27):
   out — even a read-only one-liner — while the same code pasted inline returned at once. The cause is
   not isolated (the instance was unstable that day, and the overview says functions can be stored), so
   treat it as a strong caution: store ids and plain data, and paste helper code again in each call.
+
+## 20. Font glyph coverage — arrows, ⌘ and ★ render as empty boxes in many families
+Penpot serves the families it lists, but not every family has every glyph, and a missing glyph renders
+as an empty box (tofu) with no warning. Tested live on 2.20.1 (17 families, 2026-12-18):
+- **`⌘` and `★` rendered in none of them** (Schibsted Grotesk, Golos Text, Hanken Grotesk, Public Sans,
+  Albert Sans, Literata, Source Serif 4, Newsreader, Spectral, Petrona, Fragment Mono, Spline Sans
+  Mono, IBM Plex Mono, Martian Mono, Red Hat Mono, DM Mono, Geist Mono). Write "Cmd", draw a keycap, or
+  use a vector.
+- **`→ ← ↗` are missing in IBM Plex Mono, Newsreader, Public Sans, Albert Sans, Spline Sans Mono, Red Hat
+  Mono, DM Mono** (Literata lacks `↗`). They render in Schibsted Grotesk, Golos Text, Source Serif 4,
+  Spectral, Fragment Mono and Geist Mono.
+- Before committing to a family, render a one-line test text with the special characters the design
+  uses (arrows, `«»`, `—`, `%`, `·`, superscripts) and **look at the export** — the tree reads fine
+  either way. A family chosen for type tokens that lacks a needed glyph is a proposal problem, not a
+  per-shape fix.
+
+## 21. Range text decoration renders wrongly on the wasm renderer
+`text.getRange(i, j).textDecoration = "underline"` (and reading it back) reports the right ranges, but
+on 2.20.1 with the wasm renderer the export showed underlines on the wrong words and dropped on line
+wraps, even after resetting the whole text to `"none"` and applying ranges back to front. Until it is
+re-verified, do not rely on per-range decoration for meaning (links inside prose): style the whole
+text, split it into separate text shapes, or use color/weight — and check the export.
+
+## 22. `export_shape` only works for shapes on the active page
+Exporting a board that lives on another page fails with `Input Bit Array is empty` (2.20.1). Call
+`await penpot.openPage(page)` in an `execute_code` first, then export. When reviewing several pages,
+open → export → open the next; do not batch exports across pages.
+
+## 23. Restructuring nested flex boards can hang the plugin
+On 2.20.1, moving two texts from a column flex board into a new row board created inside it, in the
+same call that changed the parent's direction and wrap, made `waitForLayoutUpdate()` time out — and
+every later call (even a read of `currentPage.name`) timed out until the user reloaded the Penpot tab
+and the MCP plugin. The change had been fully applied and saved. Mitigations: change a board's
+direction/wrap in one call and move children in the next; avoid `waitForLayoutUpdate()` right after a
+reparent into a freshly created board; if calls start timing out, stop and ask the user to reload
+instead of retrying (#19). Separately, one remote call was rejected by the gateway with a Cloudflare
+403 before reaching Penpot (nothing ran); splitting it into two smaller calls passed.

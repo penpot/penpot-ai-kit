@@ -87,6 +87,7 @@ Region kinds used by `appliesTo`: `nav`, `hero`, `proof` (logos/testimonials), `
 | `bento-grid` | 2 | features, content, slide | probe + review | a grid of ≥ 4 rounded tiles of mixed spans, each holding one feature | one idea per section, laid out for that idea | Give the strongest idea its own section; list the rest. |
 | `single-edge-accent` | 1 | any | probe | a card/callout containing a thin (≤ 4 px) accent-colored rect hugging exactly one edge | emphasis is spent on one element, not stamped on every card | Remove the stripe; if one item matters more, give it a different surface or position. |
 | `numbered-steps-default` | 1 | steps, features, slide | probe | sibling texts "1/2/3", "01/02/03" or "Step 1…" heading a sequence of ≥ 3 equal blocks | the product shows the sequence happening, or there is no sequence | Show the steps as real screens/states, or use a plain ordered list. |
+| `boxed-by-default` | 1 | content, features, pricing, any | review | most content groups in a region sit in their own bordered or tinted rounded box — option chips, a tinted note box, an outlined spec table, a card around a single figure — ≥ 3 boxes where spacing and a hairline would group them just as well | a surface marks something that differs (an input, the selected option, the one elevated item); groups are made with spacing and rules | Remove the box; group with spacing and one hairline; keep a surface only where it means something. |
 
 ### 1d. Proof & content
 
@@ -135,7 +136,10 @@ Positive evidence that someone decided. Each present signal subtracts **6** from
 3. **Tell share** `s = min(1, points / 15)` — fifteen weighted points is a fully generic design.
 4. **Template judgement** `t` = a 0–4 answer to *"How closely does this design follow the stock
    template for its type?"* (0 = unmistakably its own … 4 = indistinguishable from a starter),
-   counted only when the reviewer's confidence ≥ 0.5.
+   counted only when the reviewer's confidence ≥ 0.5. It is always answered, never skipped: the
+   taxonomy only finds the tells it lists, and a design can avoid every one of them and still read as
+   a starter. In a blind A/B (December 2026) all eight builds scored 0 here while the judge still
+   picked two as the more AI-looking of their pair.
 5. **Score** = `round(100 × (0.75·s + 0.25·t/4)) − 6 × signals`, or `round(100 × s) − 6 × signals`
    when `t` was not counted. Clamp to 0–100. Reference implementation:
    `skills/penpot-anti-slop/scripts/slopScore.js` (pure; unit-tested by `scripts/dev/test-anti-slop.mjs`).
@@ -181,6 +185,13 @@ the audience's context, the content's shape (a single strong number, a long list
 - **Say the specific thing.** Headlines name the job and the audience; numbers only from the brief,
   with their source.
 
+**When a trend brief exists** (`penpot-trends`, `shared/trends.md`): its adopted trends are candidate
+replacements — evidenced, dated alternatives to the autopilot answer — and its avoided trends join
+the refused keys. A candidate still needs its reason from the brief; a trend is never the reason.
+Its `mainstream` fashion trends go the other way: they are written into §4.1's list of defaults.
+"What every product in the category does" is the autopilot answer with a citation — research does
+not make it a decision.
+
 ### 4.3 Typeface
 If the file's type tokens set a family, it stands (system first). Otherwise pick from
 `penpot.fonts.all` a family **outside both lists** in `lists.json`, chosen for the brief's tone
@@ -189,7 +200,8 @@ If the file's type tokens set a family, it stands (system first). Otherwise pick
 ### 4.4 The counter-default trap
 Anti-AI advice has produced defaults of its own: warm cream backgrounds with an italic serif accent
 word and a muted sage/olive accent; or a single "anti-template" house style reused across every
-brief. Swapping one default for another is still a default. Each run records its direction picks
+brief. Swapping one default for another is still a default — and so is adopting this season's
+trends because they are this season's (`shared/trends.md` §4). Each run records its direction picks
 in the ledger (`antiSlop.direction`) and the variety rule (`design-quality.md` §5) compares them:
 consecutive runs in one file must differ on at least one of layout, accent role and typeface.
 
@@ -204,7 +216,10 @@ contract.
    comes from the system (an Inter type token, a component that ships with a gradient) is reported as
    `inherited` with a proposal, never auto-changed.
 2. **The user wins.** An explicit request ("I want a centered hero") is honored; the tell is noted
-   once as `accepted` and not counted.
+   once as `accepted` and not counted. A trend the user accepted at the `penpot-trends` checkpoint
+   despite its taxonomy match is the same case; a trend nobody accepted is not — research does not
+   exempt a tell (`shared/trends.md` §4). Nor does it make a surface safe: a `mainstream` look is a
+   default whether or not a trend brief lists it.
 3. **Honesty wins over polish.** Never replace a removed stat, logo or testimonial with an invented
    one (`design-quality.md` §6).
 4. **Fixes are never auto-applied.** Every fix here is geometry, color or content — none is in the
@@ -218,5 +233,7 @@ contract.
 | "I'll ask again to be sure." | Re-asking a stored preference is noise. | Read `prefs.antiSlop` first; ask only when it is unset. |
 | "I scored my own export, it's clean." | The builder grading its own work skews lenient. | Describe the regions first, then judge each key with its criterion; probes override reviews. |
 | "Cream + italic serif looks hand-made, so it's safe." | It is the newest default. | §4.4 — name it as a default and replace it with a brief-driven choice. |
+| "The trend brief says every app in the category does this, so it's safe." | Mainstream is the default the model would draw anyway. | §4.2 — list it with the defaults and replace it with a brief-driven choice. |
+| "Score 0, so it doesn't look AI-made." | The score only sees the tells it lists. | Answer the template judgement every time; use fresh eyes at the final checkpoint. |
 | "Inter is in the tokens but I'll swap it, the mode says so." | The system outranks the mode. | Report `inherited`, propose a type token, leave the binding. |
 | "I removed the fake stats; a plausible number fills the gap." | Fabricated evidence. | Labeled placeholder, or a pattern that needs no number. |

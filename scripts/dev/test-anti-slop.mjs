@@ -95,6 +95,15 @@ test("top fixes: highest weight × p first, ties in taxonomy order, max 3", () =
   assert.deepEqual(r.topFixes, ["violet-gradient: v", "gradient-headline: g", "identical-triplet: t"]);
 });
 
+test("boxed-by-default is a review tell with a default fix, ordered after numbered steps", () => {
+  const r = run({ findings: [
+    { key: "boxed-by-default", weight: 1, p: 0.8, source: "review" },
+    { key: "numbered-steps-default", weight: 1, p: 0.8, source: "probe" },
+  ], template: null, signals: [] });
+  assert.equal(r.points, 1.8); // probe hits count at p = 1
+  assert.deepEqual(r.topFixes, ["numbered-steps-default: show the real states, or a plain ordered list", "boxed-by-default: remove the box; group with spacing and one hairline"]);
+});
+
 // ---------- scanSlopProbes.js against a mocked shape tree ----------
 const probeSrc = readFileSync(join(ROOT, "skills/penpot-anti-slop/scripts/scanSlopProbes.js"), "utf8");
 let uid = 0;

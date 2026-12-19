@@ -2,7 +2,7 @@
 name: penpot-anti-slop
 description: "Opt-in layer that keeps Penpot designs from looking generically AI-generated: a direction step before building, a scored 0–100 slop check of a screen or deck (tree probes + visual review), and reviewed fixes. Triggers: 'avoid the AI look', 'does this look AI-generated', 'anti-slop check', 'make it feel less generic', 'evitar estética IA', '¿parece hecho por IA?'."
 disable-model-invocation: false
-version: 0.2.0
+version: 0.3.0
 audiences: [product-designer, design-system]
 mode-default: suggest
 requires:
@@ -10,6 +10,7 @@ requires:
   - shared/plugin-api-gotchas.md
   - shared/anti-slop.md
   - shared/anti-slop/lists.json
+  - shared/trends.md
   - shared/design-quality.md
   - shared/visual-self-review.md
   - shared/visual-effects.md
@@ -61,7 +62,7 @@ asks for a diagnosis directly has opted in for that diagnosis — do not ask.
 `penpotUtils.shapeStructure(root, 2)` to confirm the scope: one screen board, or a deck page.
 
 **Direction** (inside a build skill's Phase 0). `references/02-direction-playbook.md`: defaults named →
-replacements with reasons → typeface (`scripts/listFontCandidates.js`, only when the file has no type
+replacements with reasons (drawing on the approved trend brief when `penpot-trends` ran) → typeface (`scripts/listFontCandidates.js`, only when the file has no type
 tokens) → counter-default check against the ledger → the checkpoint block. Hand the "will refuse" keys
 back as Constraints. The build skill's own Phase 0 checkpoint shows the block.
 
@@ -104,7 +105,12 @@ points long before they move the score (live run: 29.7 → 24.7 points, 100 → 
    call and never re-apply a bound token (#2); resolve fonts by exact name (#13b).
 9. **Record the direction picks;** consecutive runs differ on at least one of layout, accent role and
    typeface.
-10. **Report the lists version** used, and flag lists older than 6 months as a governance note.
+10. **A trend is not an exemption.** A trend brief supplies candidates; each still needs a reason from
+    the brief, and a trend that maps to a taxonomy key counts as a tell unless the user accepted it at
+    the trend checkpoint — then it is `accepted`, reported and not counted (`shared/trends.md` §4).
+    A `mainstream` trend is not a safe harbour either: it goes into the direction step's list of
+    defaults, not its replacements.
+11. **Report the lists version** used, and flag lists older than 6 months as a governance note.
 
 Reading the tree: text `fontFamily`, `fontStyle` and `align` return `"mixed"` when ranges differ (the
 serif-accent signal) and `fontSize` is a string; `shape.blur` / `board.backgroundBlur` are
@@ -122,7 +128,7 @@ storage.slop = {            // plain data only
   signals:  [{ key, present, evidence }],
   result:   { score, band, pass, points, findings, topFixes }     // written by slopScore.js
 }
-ledger.antiSlop = { pref: "on" | "off", direction: { defaults, picks, typefaceProposal, refused }, reports: […] }
+ledger.antiSlop = { pref: "on" | "off", direction: { defaults, picks, typefaceProposal, refused, trendsUsed? }, reports: […] }
 ```
 Score formula, bands and the gate: `shared/anti-slop.md` §3. Workflows branch on `slop.score` and
 `slop.pass`. Finding ids are `slop-<key>-NN`, stable across iterations. The preference itself lives

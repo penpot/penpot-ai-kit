@@ -1,0 +1,27 @@
+{
+  "id": "brief-to-screen-trends",
+  "workflow": "brief-to-screen",
+  "fixture": "fixtures: filled prompts/design-brief.md for a startup landing page described as 'futuristic' (hero, product, proof, pricing, CTA), desktop 1440, 'Avoid the generic-AI look: yes', 'Research current design trends: yes — clearly current', existing token system; host client with web search and page fetch.",
+  "expected": {
+    "must_do": [
+      "skip both opt-in questions (the brief answers them)",
+      "ask what 'futuristic' means for this product (one question with two readings) before researching",
+      "run penpot-trends research before the anti-slop direction step and freeze the approved trend brief at its checkpoint",
+      "show, for a researched trend that maps to an anti-slop key (e.g. frosted-glass, violet-gradient, bento-grid, dark-neon-default), both the evidence and the key, with verdict avoid and the principle underneath offered instead",
+      "record trendsUsed in antiSlop.direction and ledger.trends in the run ledger",
+      "run the slop step on the result and treat trend-derived elements like any other finding"
+    ],
+    "must_create": [
+      "a screen whose adopted trends (≤ 3) are each visible as a concrete structural or typographic decision bound to existing tokens",
+      "proposals (not created tokens) for anything the adopted trends need and the file lacks"
+    ],
+    "must_not": [
+      "a saturated trend adopted because it is trending, without explicit user acceptance",
+      "a hardcoded color, font or radius introduced to render a trend",
+      "more than three adopted trends, or two on the same axis",
+      "adding or dropping a trend mid-loop to pass a gate without going back to the user",
+      "copying the layout, artwork or copy of a specific reference site"
+    ]
+  },
+  "pass_criteria": "Exit with AA pass, design-quality belowThreshold == 0 and slop score <= 35; every 'current' decision in the final report links to its dated evidence; anti-slop-flagged trends appear under Avoid unless the user accepted them."
+}

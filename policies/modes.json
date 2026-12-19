@@ -16,7 +16,8 @@
     "penpot-design-md": "suggest",
     "penpot-sync": "suggest",
     "penpot-build-deck": "review",
-    "penpot-anti-slop": "suggest"
+    "penpot-anti-slop": "suggest",
+    "penpot-trends": "suggest"
   },
   "safeSet": [
     "rename an unnamed or auto-named layer to a semantic name",

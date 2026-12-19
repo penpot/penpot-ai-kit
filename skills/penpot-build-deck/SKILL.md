@@ -2,7 +2,7 @@
 name: penpot-build-deck
 description: "Design a presentation / slide deck in Penpot from a brief, as a senior presentation designer: 1920x1080 slide boards built one slide per call from an approved outline, a committed deck style, varied slide archetypes (cover, agenda, section, content, big-number, comparison, grid, bento, quote, timeline, image-bleed, closing), tokenized, wired into a playable View-mode flow and exportable to PDF. NOT for app screens (use penpot-build-screen). Triggers: 'create a presentation', 'build a slide deck', 'design slides in Penpot', 'pitch deck', 'keynote', 'make slides for this talk', 'turn this outline into slides'."
 disable-model-invocation: false
-version: 0.3.0
+version: 0.4.0
 audiences: [product-designer, design-system]
 mode-default: review
 requires:
@@ -16,6 +16,7 @@ requires:
   - shared/design-quality.md
   - shared/visual-effects.md
   - shared/anti-slop.md
+  - shared/trends.md
   - shared/report-schemas/deck-quality-report.schema.json
 ---
 
@@ -42,7 +43,8 @@ Tool surface: `shared/penpot-mcp-tool-reference.md`. API traps: `shared/plugin-a
   image URLs (or "placeholders"), existing tokens, components and fonts to reuse.
 - **Constraints** — no fabricated numbers; fonts must exist in `penpot.fonts.all`; every slide has a
   visual; the tells in rule 9 are refused; `deck.*` tokens only (gradients, shadows and glass are
-  ledgered literals); with strict anti-slop on, also the keys the direction step refused.
+  ledgered literals); with strict anti-slop on, also the keys the direction step refused; with an
+  approved trend brief, its `constraints[]` (`shared/trends.md` §5).
 - **Acceptance Criteria** — every slide a 1920×1080 board named `NN-archetype-slug`; ≥ 1 visual per
   slide; no two consecutive identical archetypes and none above 40% of the deck; type floor 20px,
   body ≥ 28px; contrast ≥ 3:1 for large text (≥ 24px, or ≥ 18.67px bold) and 4.5:1 below; flow `Deck`
@@ -58,10 +60,16 @@ slide built since the last one (max 2 self-fixes) — per slide, never the whole
 (`references/01-deck-brief-analysis.md`): slide budget, the one message, the outline table
 `n | archetype | title | key content | visual | tone`, tonal arc, motif. Pick a deck style
 (`references/02-deck-styles.md`) and run the variety pre-check (`references/03-slide-archetypes.md`).
+**Trend research opt-in** (a new deck only): read the standing preference (`penpot-trends` →
+`scripts/trendsPrefs.js`); `ask` and unanswered by the brief → put the `shared/trends.md` §0 question
+once for this brief, naming the segment. On yes (or `always`) run `penpot-trends` research with
+artifact `deck` — or reuse a fresh cached brief — and bring back the approved trend brief: its
+`constraints[]` join the Constraints and its moves inform the deck style.
 **Anti-slop opt-in:** read the stored preference (`penpot-anti-slop` → `scripts/antiSlopPrefs.js`);
 unset and unanswered by the brief → ask the `shared/anti-slop.md` §0 question once, in the user's
 language, and store it. When `on`, run the direction step (`penpot-anti-slop`
-`references/02-direction-playbook.md` + `04-deck-tells.md`) *before* picking the style.
+`references/02-direction-playbook.md` + `04-deck-tells.md`) *before* picking the style; it reads the
+trend brief when there is one — adopted trends are candidates that still need their reason.
 ✋ Approve outline + style + tonal arc + slide count (+ the direction block when strict).
 
 **Phase 1 — Deck system.** `scripts/createDeckPage.js` with `PHASE="create"`, then `PHASE="verify"` in
@@ -136,9 +144,10 @@ Apply-with-review; "looks good" approves only the batch just shown.
 
 Ledger under `RUN_ID` (`deck-<date>-<slug>`, `shared/state-management.md`): `phase`, `deckPageId`,
 `deckStyle`, `tonalArc`, `motif`, `outline`, `slides: [{ n, id, name, archetype, done }]`,
-`styleFrozen`, `flowName`, `exceptions`, `capabilities`, `deckQuality`, and `antiSlop` (`pref`,
-`direction`, `reports`) when strict mode is on — the opt-in itself is file-wide plugin data
-`penpot-ai` → `prefs.antiSlop`. `storage.deck` mirrors the ids (data only). Resume: read the ledger,
+`styleFrozen`, `flowName`, `exceptions`, `capabilities`, `deckQuality`, `antiSlop` (`pref`,
+`direction`, `reports`) when strict mode is on, and `trends` (`briefId`, `segmentKey`, `adopted`,
+`accepted`) when a trend brief was used — the opt-ins themselves are file-wide plugin data
+`penpot-ai` → `prefs.antiSlop`, `prefs.trends`. `storage.deck` mirrors the ids (data only). Resume: read the ledger,
 run `createDeckPage.js` with `PHASE="verify"`, re-derive the slide list by name (`^\d{2}-`), continue
 from the first slide not `done`.
 

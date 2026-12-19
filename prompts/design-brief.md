@@ -33,6 +33,10 @@ values, follows WCAG AA, and makes deliberate (not average) aesthetic decisions.
 - Avoid the generic-AI look (strict anti-slop mode, `shared/anti-slop.md`): [ ] yes  [ ] no
   — answering here skips the agent's opt-in question; "yes" adds a direction step before styling and
   a 0–100 slop score (must be ≤ 35) after building.
+- Research current design trends first (`penpot-trends`, `shared/trends.md`): [ ] yes  [ ] no
+  — answering here skips the agent's question; "yes" adds live web research for this segment and a
+  trend brief (max 3 trends adopted, each with a reason and links) that you approve before styling.
+  If yes — how far: [ ] familiar and safe  [ ] clearly current  [ ] ahead of the category
 
 ## Acceptance Criteria (quantitative)
 - Clear visual hierarchy; one prominent primary action.
